@@ -386,10 +386,19 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             messages = processed["messages"]
             async def generate_processed():
                 full_answer = ""
+                sanitizer = StreamSanitizer()
                 async for token in llm.chat_with_messages(messages, stream=True):
                     full_answer += token
-                    yield token
-                cleaned = mask(AnswerCleaner.clean(full_answer))
+                    visible = sanitizer.feed(token)
+                    if visible:
+                        yield visible
+                tail = sanitizer.flush()
+                if tail:
+                    yield tail
+                cleaned = append_source_block(mask(AnswerCleaner.clean(full_answer)), contexts)
+                citation = verify_citations(cleaned, contexts)
+                if citation["unknown"]:
+                    logger.warning("回答包含未验证引用: %s", citation["unknown"])
                 add_message(conversation_id, "assistant", cleaned,
                             sources=[ctx["metadata"] for ctx in contexts])
                 answer_cache.set(user["id"], req.question, cleaned)
