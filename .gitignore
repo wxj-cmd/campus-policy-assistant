@@ -1,0 +1,49 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ===== 环境变量 / 密钥（绝不提交）=====
+.env
+
+# ===== 数据库（含用户账号/密码哈希，绝不提交）=====
+*.db
+*.db-shm
+*.db-wal
+
+# ===== 知识库：原始文档 + 生成的向量索引 =====
+# 体积大、可能涉密；用 backend/init_knowledge.py 与 backend/rebuild_index.py 重建
+zsk/
+backend/knowledge/vectors/
+
+# ===== 本地下载的模型 =====
+models/
+
+# ===== 前端依赖与构建产物 =====
+frontend/node_modules/
+frontend/dist/
+frontend/dist.zip
+
+# ===== 压缩备份 =====
+*.zip
+
+# ===== 工作区内部记忆（非项目交付物） =====
+.workbuddy/
+
+# ===== IDE / 系统 =====
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ===== 测试与 coverage =====
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

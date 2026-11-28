@@ -1,0 +1,36 @@
+# ==================== Web framework ====================
+fastapi==0.115.4
+uvicorn==0.32.0
+pydantic>=2.5.0,<3.0.0
+
+# ==================== Auth ====================
+bcrypt==4.2.0
+pyjwt==2.9.0
+
+# ==================== Retrieval / numeric ====================
+faiss-cpu>=1.9.0,<2.0.0
+numpy>=1.26.0,<3.0.0
+jieba==0.42.1
+
+# ==================== Document parsing ====================
+python-docx==1.1.2
+pdfplumber==0.11.4
+
+# Windows-only: .doc -> docx conversion (Word COM fallback)
+pywin32>=305; sys_platform == "win32"
+
+# ==================== HTTP client ====================
+httpx==0.27.2
+
+# ==================== LangChain ecosystem ====================
+# langchain releases change fast and are interdependent; a bare ">=" can pull
+# incompatible 1.x. Pin below 0.4 to stay on the 0.3.x line the code targets.
+langchain>=0.3.0,<0.4.0
+langchain-core>=0.3.0,<0.4.0
+langchain-ollama>=0.2.0,<0.3.0
+langchain-openai>=0.3.0,<0.4.0
+langchain-community>=0.3.0,<0.4.0
+langchain-text-splitters>=0.3.0,<0.4.0
+
+# ==================== 测试（见 requirements-dev.txt） ====================
+# pytest 与 pytest-asyncio 放在 requirements-dev.txt，生产镜像不安装
