@@ -656,7 +656,17 @@ onMounted(async () => {
 .modal dd { margin: 0; }
 .btn-primary { padding: 8px 20px; background: var(--color-primary); color: #fff; border-radius: var(--radius-sm); float: right; }
 
-@media (max-width: 1100px) { .evidence { display: none; } }
+@media (max-width: 1100px) {
+  .evidence {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 200;
+    width: min(380px, 92vw);
+    box-shadow: var(--shadow-lg);
+  }
+}
 @media (max-width: 800px) {
   .sidebar { position: fixed; z-index: 100; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform var(--duration); box-shadow: var(--shadow-lg); }
   .sidebar.open { transform: translateX(0); }
