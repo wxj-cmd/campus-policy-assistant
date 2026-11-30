@@ -18,6 +18,8 @@ env/
 # 体积大、可能涉密；用 backend/init_knowledge.py 与 backend/rebuild_index.py 重建
 zsk/
 backend/knowledge/vectors/
+# Word 转 PDF 的预览缓存（可重建）
+backend/knowledge/previews/
 
 # ===== 本地下载的模型 =====
 models/

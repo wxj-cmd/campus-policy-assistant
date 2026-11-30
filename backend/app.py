@@ -539,6 +539,60 @@ async def get_document_detail(source: str = Query(..., description="文件名"),
     return {"source": source, "chunks": chunks, "total": len(chunks)}
 
 
+@app.get("/api/docs/preview")
+async def preview_source_file(source: str = Query(..., description="文件名"),
+                              user: dict = Depends(get_current_user)):
+    """预览源文件内容：PDF 直接返回，Word 转 PDF 后返回。按角色过滤。"""
+    from backend.services.file_preview import find_source_file, ensure_pdf
+
+    role = user.get("role", "student")
+    # 权限判定与检索一致：以向量库里该文件的 permission 为准
+    perm = None
+    for doc in vector_store.documents:
+        meta = doc.get("metadata", {})
+        if meta.get("source") == source:
+            perm = meta.get("permission", "student")
+            break
+    if perm is None:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    if role not in ("teacher", "admin", "super_admin") and perm not in ("student", "public"):
+        raise HTTPException(status_code=403, detail="无权访问该文件")
+
+    path = find_source_file(source)
+    if not path:
+        raise HTTPException(status_code=404, detail="源文件不存在")
+
+    pdf = ensure_pdf(path)
+    if pdf and pdf.exists():
+        return FileResponse(str(pdf), media_type="application/pdf",
+                            headers={"Content-Disposition": "inline"})
+    raise HTTPException(status_code=415, detail="该文件暂不支持在线预览，请下载原文件查看")
+
+
+@app.get("/api/docs/file")
+async def download_source_file(source: str = Query(..., description="文件名"),
+                               user: dict = Depends(get_current_user)):
+    """下载源文件。权限判定与检索一致。"""
+    from backend.services.file_preview import find_source_file
+
+    role = user.get("role", "student")
+    perm = None
+    for doc in vector_store.documents:
+        meta = doc.get("metadata", {})
+        if meta.get("source") == source:
+            perm = meta.get("permission", "student")
+            break
+    if perm is None:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    if role not in ("teacher", "admin", "super_admin") and perm not in ("student", "public"):
+        raise HTTPException(status_code=403, detail="无权访问该文件")
+
+    path = find_source_file(source)
+    if not path:
+        raise HTTPException(status_code=404, detail="源文件不存在")
+    return FileResponse(str(path), filename=source, media_type="application/octet-stream")
+
+
 # ==================== 转人工工单接口 ====================
 
 @app.post("/api/escalations")

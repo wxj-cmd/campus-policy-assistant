@@ -147,19 +147,18 @@
             <button class="icon-btn" title="关闭" @click="closeEvidence"><X :size="17" /></button>
           </div>
           <div v-if="previewSource" class="preview-bar">
-            <button class="preview-back" @click="previewSource = null">← 依据列表</button>
-            <span class="preview-name truncate">{{ previewSource.source || previewSource.file_name || previewSource.title }}</span>
+            <button class="preview-back" @click="closePreview">← 依据列表</button>
+            <span class="preview-name truncate">{{ previewName }}</span>
+            <button class="preview-download" title="下载原文件" @click="downloadSource"><Download :size="15" /></button>
           </div>
-          <div class="evidence-body">
+          <div class="evidence-body" :class="{ 'preview-body': previewSource }">
             <template v-if="previewSource">
-              <PageLoading v-if="docPreview.loading" />
-              <EmptyState v-else-if="!docPreview.chunks.length" title="暂无可预览的正文" />
-              <div v-else class="preview-chunks">
-                <div v-for="(chunk, i) in docPreview.chunks" :key="i" class="preview-chunk">
-                  <div v-if="chunk.page" class="preview-chunk-meta">页码 / 位置：{{ chunk.page }}</div>
-                  <div class="preview-chunk-text">{{ chunk.content || chunk.text || '' }}</div>
-                </div>
+              <PageLoading v-if="docPreview.loading" :text="docPreview.loadingText || '正在打开文件…'" />
+              <div v-else-if="docPreview.error" class="preview-error">
+                <EmptyState :title="docPreview.error" />
+                <button class="preview-download-btn" @click="downloadSource">下载原文件</button>
               </div>
+              <iframe v-else-if="docPreview.url" class="pdf-frame" :src="docPreview.url" title="源文件预览"></iframe>
             </template>
             <template v-else>
               <SourceCard v-for="(src, i) in latestSources" :key="i" :source="src" @preview="openPreview" />
@@ -193,7 +192,7 @@ import { useRouter, useRoute } from 'vue-router'
 import {
   Menu, X, SquarePen, Search, MessageSquare, Pencil, Trash2, LogOut, PanelLeftClose, PanelLeftOpen,
   BookOpen, Settings2, Headset, Sparkles, ShieldCheck, BookMarked, Copy, RefreshCw, ThumbsUp,
-  ThumbsDown, ArrowDown, Send, Square, Info,
+  ThumbsDown, ArrowDown, Send, Square, Info, Download,
 } from 'lucide-vue-next'
 import AiAvatar from '@/components/AiAvatar.vue'
 import BrandMark from '@/components/BrandMark.vue'
@@ -223,7 +222,8 @@ const showScrollDown = ref(false)
 const showProfile = ref(false)
 const evidenceOpen = ref(true)
 const previewSource = ref(null)
-const docPreview = ref({ loading: false, chunks: [] })
+const docPreview = ref({ loading: false, url: '', error: '', loadingText: '' })
+let previewObjectUrl = ''
 const messageListRef = ref(null)
 const inputRef = ref(null)
 let abortController = null
@@ -289,7 +289,7 @@ async function newConversation() {
   messages.value = []
   sidebarOpen.value = false
   evidenceOpen.value = true
-  previewSource.value = null
+  closePreview()
   nextTick(() => inputRef.value?.focus())
 }
 
@@ -297,7 +297,7 @@ async function switchConversation(id) {
   if (currentConvId.value === id) return
   currentConvId.value = id
   sidebarOpen.value = false
-  previewSource.value = null
+  closePreview()
   try {
     const res = await conversationApi.getDetail(id)
     messages.value = (res.data.messages || []).map((m, i) => ({
@@ -435,20 +435,68 @@ function regenerate(msg) {
 
 function closeEvidence() {
   evidenceOpen.value = false
+  closePreview()
+}
+
+const previewName = computed(() =>
+  previewSource.value?.source || previewSource.value?.file_name || previewSource.value?.title || '源文件')
+
+function releasePreviewUrl() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl)
+    previewObjectUrl = ''
+  }
+}
+
+function closePreview() {
+  releasePreviewUrl()
   previewSource.value = null
 }
 
 async function openPreview(src) {
+  releasePreviewUrl()
   previewSource.value = src
   evidenceOpen.value = true
-  docPreview.value = { loading: true, chunks: [] }
-  const name = src?.source || src?.file_name || src?.title || ''
+  const name = previewName.value
+  const isWord = /\.(doc|docx)$/i.test(name)
+  docPreview.value = {
+    loading: true,
+    url: '',
+    error: '',
+    loadingText: isWord ? '正在转换文档，首次打开约需数秒…' : '正在打开文件…',
+  }
   try {
-    const res = await policyApi.detail(name)
-    docPreview.value = { loading: false, chunks: res.data?.chunks || [] }
+    const res = await policyApi.previewBlob(name)
+    const blob = new Blob([res.data], { type: res.data.type || 'application/pdf' })
+    previewObjectUrl = URL.createObjectURL(blob)
+    docPreview.value = { loading: false, url: previewObjectUrl, error: '' }
+  } catch (e) {
+    const detail = e?.response?.data instanceof Blob
+      ? JSON.parse(await e.response.data.text()).detail : null
+    docPreview.value = {
+      loading: false,
+      url: '',
+      error: detail || '文件预览失败，请下载原文件查看',
+    }
+  }
+}
+
+async function downloadSource() {
+  const name = previewName.value
+  if (!name) return
+  try {
+    const res = await policyApi.fileBlob(name)
+    const blob = new Blob([res.data])
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch {
-    docPreview.value = { loading: false, chunks: [] }
-    error('文件预览加载失败')
+    error('下载失败，请稍后重试')
   }
 }
 
@@ -516,7 +564,7 @@ function scrollToBottom() {
 watch(() => latestSources.value.length, (n) => {
   if (n) {
     evidenceOpen.value = true
-    previewSource.value = null
+    closePreview()
   }
 })
 onMounted(async () => {
@@ -634,18 +682,20 @@ onMounted(async () => {
 .stop-btn { width: auto; padding: 0 12px; border-radius: var(--radius-sm); background: var(--color-text-secondary); font-size: var(--text-xs); }
 
 /* 证据抽屉 */
-.evidence { width: 340px; flex-shrink: 0; border-left: 1px solid var(--color-border); background: var(--color-surface); display: flex; flex-direction: column; }
+.evidence { width: 460px; flex-shrink: 0; border-left: 1px solid var(--color-border); background: var(--color-surface); display: flex; flex-direction: column; }
 .evidence-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: 1px solid var(--color-divider); font-size: var(--text-sm); font-weight: 500; }
 .evidence-head span { display: flex; align-items: center; gap: 7px; }
 .evidence-body { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 8px; }
 .preview-bar { display: flex; align-items: center; gap: 10px; padding: 8px var(--space-4); border-bottom: 1px solid var(--color-divider); background: var(--color-surface-muted); }
 .preview-back { font-size: var(--text-xs); color: var(--color-primary); white-space: nowrap; }
 .preview-back:hover { text-decoration: underline; }
-.preview-name { font-size: var(--text-xs); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview-chunks { display: flex; flex-direction: column; gap: 10px; }
-.preview-chunk { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 10px; background: var(--color-surface); }
-.preview-chunk-meta { font-size: var(--text-xs); color: var(--color-text-tertiary); margin-bottom: 6px; }
-.preview-chunk-text { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.preview-name { flex: 1; font-size: var(--text-xs); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-download { display: flex; color: var(--color-text-secondary); flex-shrink: 0; }
+.preview-download:hover { color: var(--color-primary); }
+.evidence-body.preview-body { padding: 0; flex: 1; min-height: 0; }
+.pdf-frame { width: 100%; height: 100%; border: none; background: #fff; }
+.preview-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; }
+.preview-download-btn { padding: 8px 16px; border-radius: var(--radius-sm); background: var(--color-primary); color: #fff; font-size: var(--text-sm); }
 
 /* 弹窗 */
 .modal-mask { position: fixed; inset: 0; z-index: 3000; background: rgba(15,28,48,.42); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -663,7 +713,7 @@ onMounted(async () => {
     top: 0;
     bottom: 0;
     z-index: 200;
-    width: min(380px, 92vw);
+    width: min(520px, 94vw);
     box-shadow: var(--shadow-lg);
   }
 }

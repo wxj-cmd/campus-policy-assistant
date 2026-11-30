@@ -59,6 +59,8 @@ export const chatApi = {
 export const policyApi = {
   list: (params) => api.get('/policies', { params }),
   detail: (source) => api.get('/docs', { params: { source } }),
+  previewBlob: (source) => api.get('/docs/preview', { params: { source }, responseType: 'blob' }),
+  fileBlob: (source) => api.get('/docs/file', { params: { source }, responseType: 'blob' }),
 }
 
 export const escalationApi = {
