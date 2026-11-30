@@ -32,6 +32,7 @@ design-assets/fonts/*.woff2
 frontend/node_modules/
 frontend/dist/
 frontend/dist.zip
+frontend/vite.config.js.timestamp-*.mjs
 
 # ===== 压缩备份 =====
 *.zip
