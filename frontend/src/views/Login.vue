@@ -1,212 +1,186 @@
 <template>
-  <div class="login-container">
-    <div class="login-card">
-      <div class="login-header">
-        <h1>🎓 攀枝花学院</h1>
-        <p>智能政策助手</p>
-      </div>
-
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        class="login-form"
-        @keyup.enter="handleLogin"
-      >
-        <el-form-item prop="username">
-          <el-input
-            v-model="form.username"
-            placeholder="学号 / 工号"
-            :prefix-icon="User"
-            size="large"
-          />
-        </el-form-item>
-
-        <el-form-item prop="password">
-          <el-input
-            v-model="form.password"
-            type="password"
-            placeholder="密码"
-            :prefix-icon="Lock"
-            size="large"
-            show-password
-          />
-        </el-form-item>
-
-        <!-- AI 人机验证 -->
-        <el-form-item prop="captcha">
-          <div class="captcha-box">
-            <div class="captcha-question">
-              <el-icon :size="20"><Monitor /></el-icon>
-              <span>请完成人机验证：<strong>{{ captchaQuestion }}</strong></span>
-            </div>
-            <el-input
-              v-model="form.captcha"
-              :placeholder="`请输入计算结果`"
-              size="large"
-            />
-          </div>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button
-            type="primary"
-            size="large"
-            class="login-btn"
-            :loading="loading"
-            @click="handleLogin"
-          >
-            登 录
-          </el-button>
-        </el-form-item>
-
-        <div class="login-footer">
-          <span>还没有账号？</span>
-          <el-link type="primary" @click="$router.push('/register')">立即注册</el-link>
+  <div class="auth-page">
+    <!-- 左侧品牌区 -->
+    <aside class="brand-panel">
+      <img class="brand-bg" src="@/assets/brand/login-bg.jpg" alt="攀枝花学院校园" />
+      <div class="brand-overlay"></div>
+      <div class="brand-content">
+        <BrandMark light />
+        <div class="brand-hero">
+          <h1>攀小智</h1>
+          <p class="slogan">有问必查，政策可溯</p>
+          <p class="intro">基于学校官方制度文件的智能政策助手，快速、准确地为您解答学籍、教学、奖助、人事等各类政策问题。</p>
         </div>
-      </el-form>
-    </div>
+        <div class="brand-foot">
+          <div class="feature"><ShieldCheck :size="15" /> 官方文件依据</div>
+          <div class="feature"><BookOpen :size="15" /> 来源可查可溯</div>
+          <div class="feature"><Lock :size="15" /> 权限分级保护</div>
+        </div>
+      </div>
+      <p class="copyright">© 攀枝花学院 · 智能政策助手</p>
+    </aside>
+
+    <!-- 右侧表单区 -->
+    <main class="form-panel">
+      <div class="form-card">
+        <div class="mobile-brand"><BrandMark /></div>
+        <h2>登录账号</h2>
+        <p class="subtitle">请使用学号或工号登录</p>
+
+        <form @submit.prevent="handleLogin">
+          <label class="field">
+            <span>学号 / 工号</span>
+            <div class="input-wrap" :class="{ focus: focused === 'username' }">
+              <User :size="17" />
+              <input v-model="form.username" placeholder="请输入学号或工号" autocomplete="username"
+                @focus="focused = 'username'" @blur="focused = ''" />
+            </div>
+          </label>
+
+          <label class="field">
+            <span>密码</span>
+            <div class="input-wrap" :class="{ focus: focused === 'password' }">
+              <LockKeyhole :size="17" />
+              <input v-model="form.password" :type="showPassword ? 'text' : 'password'"
+                placeholder="请输入密码" autocomplete="current-password"
+                @focus="focused = 'password'" @blur="focused = ''" />
+              <button type="button" class="eye" @click="showPassword = !showPassword" :aria-label="showPassword ? '隐藏密码' : '显示密码'">
+                <EyeOff v-if="showPassword" :size="17" /><Eye v-else :size="17" />
+              </button>
+            </div>
+          </label>
+
+          <label class="field">
+            <span>人机验证</span>
+            <div class="captcha-row">
+              <div class="input-wrap captcha-input" :class="{ focus: focused === 'captcha' }">
+                <ShieldQuestion :size="17" />
+                <input v-model="form.captcha" placeholder="请输入计算结果" inputmode="numeric"
+                  @focus="focused = 'captcha'" @blur="focused = ''" />
+              </div>
+              <button type="button" class="captcha-q" @click="generateCaptcha" title="点击更换">
+                {{ captchaQuestion }}
+              </button>
+            </div>
+          </label>
+
+          <button type="submit" class="submit-btn" :disabled="loading">
+            <LoaderCircle v-if="loading" :size="18" class="spin" />
+            <span>{{ loading ? '登录中…' : '登 录' }}</span>
+          </button>
+        </form>
+
+        <div class="form-foot">
+          <span>还没有账号？</span>
+          <router-link to="/register">立即注册</router-link>
+        </div>
+        <p class="tip">忘记密码请联系所在学院管理员</p>
+      </div>
+    </main>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Lock, Monitor } from '@element-plus/icons-vue'
+import { User, LockKeyhole, Eye, EyeOff, ShieldQuestion, ShieldCheck, BookOpen, Lock, LoaderCircle } from 'lucide-vue-next'
+import BrandMark from '@/components/BrandMark.vue'
 import { useAuthStore } from '@/stores/auth'
-import { ElMessage } from 'element-plus'
+import { success, error } from '@/utils/toast'
 
 const router = useRouter()
-const authStore = useAuthStore()
-const formRef = ref(null)
+const auth = useAuthStore()
 const loading = ref(false)
+const showPassword = ref(false)
+const focused = ref('')
 
-// AI 人机验证：随机算术题
 const captchaQuestion = ref('')
 const captchaAnswer = ref(0)
-
 function generateCaptcha() {
   const a = Math.floor(Math.random() * 20) + 1
   const b = Math.floor(Math.random() * 20) + 1
-  const ops = ['+', '-', '×']
-  const op = ops[Math.floor(Math.random() * ops.length)]
+  const op = ['+', '-', '×'][Math.floor(Math.random() * 3)]
   captchaQuestion.value = `${a} ${op} ${b} = ?`
-  switch (op) {
-    case '+': captchaAnswer.value = a + b; break
-    case '-': captchaAnswer.value = a - b; break
-    case '×': captchaAnswer.value = a * b; break
-  }
+  captchaAnswer.value = op === '+' ? a + b : op === '-' ? a - b : a * b
 }
 
-const form = reactive({
-  username: '',
-  password: '',
-  captcha: '',
-})
-
-const rules = {
-  username: [{ required: true, message: '请输入学号/工号', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  captcha: [{ required: true, message: '请完成人机验证', trigger: 'blur' }],
-}
+const form = reactive({ username: '', password: '', captcha: '' })
 
 async function handleLogin() {
-  const valid = await formRef.value.validate().catch(() => {})
-  if (!valid) return
-
-  // 验证人机验证
+  if (!form.username.trim() || !form.password) return error('请输入学号/工号和密码')
   if (parseInt(form.captcha) !== captchaAnswer.value) {
-    ElMessage.error('验证码错误，请重新输入')
+    error('验证码错误，请重新输入')
     form.captcha = ''
     generateCaptcha()
     return
   }
-
   loading.value = true
   try {
-    await authStore.login(form.username, form.password)
-    ElMessage.success('登录成功')
+    await auth.login(form.username.trim(), form.password)
+    success('登录成功')
     router.push('/chat')
   } catch (e) {
-    const msg = e.response?.data?.detail || '登录失败'
-    ElMessage.error(msg)
-    generateCaptcha()
+    error(e.response?.data?.detail || '登录失败，请检查账号密码')
     form.captcha = ''
+    generateCaptcha()
   } finally {
     loading.value = false
   }
 }
 
-onMounted(() => {
-  generateCaptcha()
-})
+onMounted(generateCaptcha)
 </script>
 
 <style scoped>
-.login-container {
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
+.auth-page { display: flex; min-height: 100vh; background: var(--color-surface); }
 
-.login-card {
-  background: white;
-  padding: 40px;
-  border-radius: 16px;
-  width: 420px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
+/* 品牌区 */
+.brand-panel { position: relative; width: 45%; max-width: 640px; min-width: 380px; overflow: hidden; background: var(--color-brand-deep); color: #fff; }
+.brand-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.brand-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,45,92,.82) 0%, rgba(15,45,92,.62) 45%, rgba(15,45,92,.9) 100%); }
+.brand-content { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: var(--space-8) var(--space-10); }
+.brand-hero { margin: auto 0; }
+.brand-hero h1 { font-size: 44px; margin: 0 0 8px; font-weight: 600; letter-spacing: 2px; }
+.slogan { font-size: 18px; color: rgba(255,255,255,.9); margin: 0 0 var(--space-5); letter-spacing: 1px; }
+.intro { font-size: var(--text-base); line-height: 1.9; color: rgba(255,255,255,.72); max-width: 420px; margin: 0; }
+.brand-foot { display: flex; gap: var(--space-5); flex-wrap: wrap; }
+.feature { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: rgba(255,255,255,.8); }
+.copyright { position: relative; z-index: 1; font-size: var(--text-xs); color: rgba(255,255,255,.5); margin: var(--space-5) 0 0; }
 
-.login-header {
-  text-align: center;
-  margin-bottom: 32px;
-}
+/* 表单区 */
+.form-panel { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-8); }
+.form-card { width: 100%; max-width: 380px; }
+.mobile-brand { display: none; }
+.form-card h2 { font-size: var(--text-2xl); margin: 0 0 6px; color: var(--color-brand-deep); font-weight: 600; }
+.subtitle { color: var(--color-text-secondary); margin: 0 0 var(--space-8); font-size: var(--text-base); }
 
-.login-header h1 {
-  font-size: 24px;
-  color: #333;
-  margin-bottom: 4px;
-}
+.field { display: block; margin-bottom: var(--space-5); }
+.field > span { display: block; font-size: var(--text-sm); color: var(--color-text); font-weight: 500; margin-bottom: 8px; }
+.input-wrap { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 13px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+.input-wrap:focus-within, .input-wrap.focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(47,95,224,.08); }
+.input-wrap > svg { color: var(--color-text-tertiary); flex-shrink: 0; }
+.input-wrap input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: var(--text-base); }
+.input-wrap input::placeholder { color: var(--color-text-tertiary); }
+.eye { display: flex; color: var(--color-text-tertiary); }
+.eye:hover { color: var(--color-text-secondary); }
+.captcha-row { display: flex; gap: 10px; }
+.captcha-input { flex: 1; }
+.captcha-q { min-width: 104px; padding: 0 10px; border: 1px solid var(--color-primary-100); border-radius: var(--radius-sm); background: var(--color-primary-50); color: var(--color-primary); font-family: var(--font-mono); font-size: var(--text-base); font-weight: 600; letter-spacing: 1px; cursor: pointer; white-space: nowrap; }
+.captcha-q:hover { background: var(--color-primary-100); }
 
-.login-header p {
-  font-size: 14px;
-  color: #999;
-}
+.submit-btn { width: 100%; height: 46px; margin-top: var(--space-2); display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--color-primary); color: #fff; border-radius: var(--radius-sm); font-size: var(--text-md); font-weight: 500; transition: background var(--duration-fast); }
+.submit-btn:hover:not(:disabled) { background: var(--color-primary-hover); }
+.submit-btn:disabled { opacity: .6; cursor: not-allowed; }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-.login-form {
-  margin-top: 8px;
-}
+.form-foot { margin-top: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.form-foot a { color: var(--color-primary); font-weight: 500; margin-left: 4px; }
+.tip { text-align: center; font-size: var(--text-xs); color: var(--color-text-tertiary); margin-top: var(--space-5); }
 
-.login-btn {
-  width: 100%;
-}
-
-.captcha-box {
-  width: 100%;
-}
-
-.captcha-question {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  background: #f5f7fa;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #666;
-}
-
-.captcha-question strong {
-  color: #333;
-  font-size: 16px;
-}
-
-.login-footer {
-  text-align: center;
-  font-size: 14px;
-  color: #999;
+@media (max-width: 900px) {
+  .brand-panel { display: none; }
+  .form-panel { padding: var(--space-5); align-items: flex-start; padding-top: 10vh; }
+  .mobile-brand { display: block; margin-bottom: var(--space-8); }
 }
 </style>

@@ -459,9 +459,9 @@ def save_conversation_summary(conversation_id: int, summary: str) -> None:
     conn.commit()
 
 
-def create_escalation(user_id: int, conversation_id: int,
+def create_escalation(user_id: int, conversation_id: Optional[int],
                       question: str, reason: str) -> int:
-    """创建转人工工单，返回工单 ID"""
+    """创建转人工工单，返回工单 ID（conversation_id 可为空）"""
     conn = get_db()
     cursor = conn.execute(
         '''INSERT INTO escalations (user_id, conversation_id, question, reason)
@@ -470,3 +470,58 @@ def create_escalation(user_id: int, conversation_id: int,
     )
     conn.commit()
     return cursor.lastrowid
+
+
+def list_escalations(page: int = 1, page_size: int = 20,
+                     status: str = None) -> Dict:
+    """转人工工单列表（含提交人用户名）"""
+    conn = get_db()
+    where, params = "", []
+    if status:
+        where = "WHERE e.status = ?"
+        params.append(status)
+    total = conn.execute(
+        f"SELECT COUNT(*) FROM escalations e {where}", params
+    ).fetchone()[0]
+    rows = conn.execute(
+        f'''SELECT e.*, u.username, u.display_name
+            FROM escalations e LEFT JOIN users u ON e.user_id = u.id
+            {where} ORDER BY e.created_at DESC LIMIT ? OFFSET ?''',
+        params + [page_size, (page - 1) * page_size]
+    ).fetchall()
+    return {
+        "total": total,
+        "page": page,
+        "items": [dict(r) for r in rows],
+    }
+
+
+def update_escalation_status(escalation_id: int, status: str) -> bool:
+    """更新工单状态"""
+    if status not in ("open", "processing", "resolved", "closed"):
+        return False
+    conn = get_db()
+    cursor = conn.execute(
+        "UPDATE escalations SET status = ? WHERE id = ?",
+        (status, escalation_id)
+    )
+    conn.commit()
+    return cursor.rowcount > 0
+
+
+def get_admin_overview() -> Dict:
+    """后台数据概览：用户数、今日问答、角色分布"""
+    conn = get_db()
+    total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    today_chats = conn.execute(
+        """SELECT COUNT(*) FROM messages
+           WHERE role = 'user' AND date(created_at) = date('now','localtime')"""
+    ).fetchone()[0]
+    roles = conn.execute(
+        "SELECT role, COUNT(*) AS count FROM users GROUP BY role"
+    ).fetchall()
+    return {
+        "users": total_users,
+        "todayChats": today_chats,
+        "roleDistribution": [dict(r) for r in roles],
+    }

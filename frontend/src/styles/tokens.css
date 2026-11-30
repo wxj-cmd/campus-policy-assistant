@@ -1,0 +1,82 @@
+/* 攀小智 · 设计 token v0.2 —— 唯一视觉来源，改这里即可换肤 */
+:root {
+  /* 主色（交互） */
+  --color-primary: #2F5FE0;
+  --color-primary-hover: #244CC4;
+  --color-primary-active: #1E3FA8;
+  --color-primary-50: #EEF3FF;
+  --color-primary-100: #DCE7FF;
+
+  /* 品牌 */
+  --color-brand-deep: #0F2D5C;
+  --color-brand-sky: #00A0E4;
+  --color-accent: #C8A45C;
+
+  /* 中性 */
+  --color-bg: #F7F9FC;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F4F7FB;
+  --color-text: #1B2430;
+  --color-text-secondary: #5B6675;
+  --color-text-tertiary: #8A94A6;
+  --color-border: #E5EAF2;
+  --color-divider: #EEF1F6;
+
+  /* 语义 */
+  --color-success: #2E9E6B;
+  --color-success-bg: #E9F7F0;
+  --color-warning: #D89614;
+  --color-warning-bg: #FDF4E3;
+  --color-danger: #E5484D;
+  --color-danger-bg: #FDECEC;
+  --color-info: #2F5FE0;
+
+  /* 字体：不打包商业字体，使用系统栈 */
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* 字号 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 34px;
+
+  /* 间距 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* 阴影（克制） */
+  --shadow-xs: 0 1px 2px rgba(15, 45, 92, 0.04);
+  --shadow-sm: 0 2px 8px rgba(15, 45, 92, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 45, 92, 0.08);
+  --shadow-lg: 0 16px 48px rgba(15, 45, 92, 0.12);
+
+  /* 动效 */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration: 220ms;
+
+  /* 布局 */
+  --sidebar-width: 264px;
+  --sidebar-collapsed: 68px;
+  --header-height: 60px;
+  --content-max: 860px;
+}

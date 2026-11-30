@@ -22,6 +22,12 @@ backend/knowledge/vectors/
 # ===== 本地下载的模型 =====
 models/
 
+# ===== 商业字体（微软版权，不可随仓库分发）=====
+design-assets/fonts/*.ttf
+design-assets/fonts/*.otf
+design-assets/fonts/*.woff
+design-assets/fonts/*.woff2
+
 # ===== 前端依赖与构建产物 =====
 frontend/node_modules/
 frontend/dist/

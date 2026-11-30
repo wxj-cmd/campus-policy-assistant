@@ -1,0 +1,28 @@
+字体信息（2026-11-30）
+
+【已收到】
+fonts/simhei.ttf —— 黑体（SimHei），9.7 MB，文件时间 2022-05-06。
+
+【重要：版权风险】
+SimHei 是微软 Windows 系统自带字体，版权归微软所有。
+该文件**不能随 GitHub 公开仓库分发**，否则有侵权风险。
+因此前端**不会引用 fonts/simhei.ttf**，也不会把它复制进 frontend/src/assets/。
+本地开发时若系统已装该字体，浏览器会自然回退到它，无需打包文件。
+
+【推荐方案（无需额外文件，零版权风险）】
+CSS 字体栈按系统自动回退：
+  - 中文优先：PingFang SC（macOS）、Microsoft YaHei（Windows）、Noto Sans SC（Linux）
+  - 英文优先：Inter / system-ui
+项目不打包任何商业字体文件。
+
+【可选：开源字体（如需统一观感）】
+若希望所有平台字形一致，可下载开源字体「思源黑体 / Noto Sans SC」的 woff2 子集，
+放到 fonts/ 目录（务必确认文件采用 SIL Open Font License 1.1），
+文件名建议 NotoSansSC-subset.woff2，单文件控制在 1–3 MB。
+确认后我会在 design token 里启用它。
+
+待确认：
+中文标题字体：
+中文字体：
+英文字体：
+是否可商用 / 授权范围：

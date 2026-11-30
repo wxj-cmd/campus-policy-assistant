@@ -50,6 +50,7 @@ from backend.database import (
     get_conversation_messages, add_message, add_audit_log,
     list_users, update_user_status, update_user_role,
     get_audit_logs, get_user_by_username, create_escalation,
+    list_escalations, update_escalation_status, get_admin_overview,
 )
 
 logging.basicConfig(
@@ -145,6 +146,16 @@ class CreateConversationRequest(BaseModel):
 
 class UpdateTitleRequest(BaseModel):
     title: str
+
+
+class EscalationRequest(BaseModel):
+    question: str = ""
+    reason: str = "用户请求人工协助"
+    conversation_id: Optional[int] = None
+
+
+class UpdateEscalationRequest(BaseModel):
+    status: str
 
 
 # ==================== 认证接口 ====================
@@ -481,6 +492,68 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
     return StreamingResponse(generate(), media_type="text/plain")
 
 
+# ==================== 政策浏览接口 ====================
+
+@app.get("/api/policies")
+async def list_policies(keyword: str = "", user: dict = Depends(get_current_user)):
+    """列出当前角色可见的政策文件（含片段数与权限标记）"""
+    role = user.get("role", "student")
+    sources = vector_store.list_sources(role=role, keyword=keyword)
+    result = []
+    for source in sources:
+        chunks = 0
+        permission = "student"
+        for doc in vector_store.documents:
+            meta = doc.get("metadata", {})
+            if meta.get("source") == source:
+                chunks += 1
+                permission = meta.get("permission", "student")
+        result.append({
+            "source": source,
+            "chunks": chunks,
+            "permission": permission,
+        })
+    return {"policies": result, "total": len(result)}
+
+
+@app.get("/api/docs")
+async def get_document_detail(source: str = Query(..., description="文件名"),
+                              user: dict = Depends(get_current_user)):
+    """查看单个政策文件的片段内容（按角色过滤）"""
+    role = user.get("role", "student")
+    chunks = []
+    for doc in vector_store.documents:
+        meta = doc.get("metadata", {})
+        if meta.get("source") != source:
+            continue
+        perm = meta.get("permission", "student")
+        if role not in ("teacher", "admin", "super_admin") and perm not in ("student", "public"):
+            continue
+        chunks.append({
+            "content": doc.get("content", ""),
+            "page": meta.get("page", ""),
+            "permission": perm,
+        })
+    if not chunks:
+        raise HTTPException(status_code=404, detail="文件不存在或无权访问")
+    return {"source": source, "chunks": chunks, "total": len(chunks)}
+
+
+# ==================== 转人工工单接口 ====================
+
+@app.post("/api/escalations")
+async def submit_escalation(req: EscalationRequest,
+                            user: dict = Depends(get_current_user),
+                            request: Request = None):
+    """用户提交转人工请求"""
+    eid = create_escalation(user["id"], req.conversation_id,
+                            req.question, req.reason)
+    ip = get_client_ip(request) if request else ""
+    add_audit_log(user["id"], user["username"], "escalation",
+                  {"escalation_id": eid, "reason": req.reason}, ip)
+    return {"success": True, "id": eid}
+
+
 # ==================== 后台管理接口 ====================
 
 @app.get("/api/admin/users")
@@ -572,6 +645,42 @@ async def admin_get_logs(
 ):
     """获取审计日志"""
     return get_audit_logs(page, page_size, action, username)
+
+
+@app.get("/api/admin/overview")
+async def admin_overview(admin: dict = Depends(require_admin)):
+    """后台数据概览"""
+    data = get_admin_overview()
+    data["documents"] = len(vector_store.documents)
+    data["pendingEscalations"] = list_escalations(page=1, page_size=1, status="open")["total"]
+    return data
+
+
+@app.get("/api/admin/escalations")
+async def admin_list_escalations(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    status: str = None,
+    admin: dict = Depends(require_admin)
+):
+    """转人工工单列表"""
+    return list_escalations(page, page_size, status)
+
+
+@app.put("/api/admin/escalations/{escalation_id}")
+async def admin_update_escalation(
+    escalation_id: int,
+    req: UpdateEscalationRequest,
+    admin: dict = Depends(require_admin),
+    request: Request = None
+):
+    """更新工单状态"""
+    if not update_escalation_status(escalation_id, req.status):
+        raise HTTPException(status_code=400, detail="更新失败或状态值无效")
+    ip = get_client_ip(request) if request else ""
+    add_audit_log(admin["id"], admin["username"], "admin_action",
+                  {"action": "update_escalation", "id": escalation_id, "status": req.status}, ip)
+    return {"success": True}
 
 
 # ==================== 健康检查 ====================

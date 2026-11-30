@@ -1,123 +1,81 @@
 import axios from 'axios'
 
-const api = axios.create({
-  baseURL: '/api',
-  timeout: 60000,
-})
+const api = axios.create({ baseURL: '/api', timeout: 60000 })
 
-// 请求拦截器：自动添加 Token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('access_token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+}, (error) => Promise.reject(error))
 
-// 响应拦截器：Token 过期自动刷新
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config
-
-    // 401 且不是刷新 Token 的请求
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true
-
+    const original = error.config
+    if (error.response?.status === 401 && !original._retry) {
+      original._retry = true
       const refreshToken = localStorage.getItem('refresh_token')
       if (refreshToken) {
         try {
-          const res = await axios.post('/api/auth/refresh', {
-            refresh_token: refreshToken,
-          })
+          const res = await axios.post('/api/auth/refresh', { refresh_token: refreshToken })
           const newToken = res.data.access_token
           localStorage.setItem('access_token', newToken)
-          originalRequest.headers.Authorization = `Bearer ${newToken}`
-          return api(originalRequest)
+          original.headers.Authorization = `Bearer ${newToken}`
+          return api(original)
         } catch {
-          // 刷新失败，跳转登录
-          localStorage.clear()
+          localStorage.removeItem('access_token')
+          localStorage.removeItem('refresh_token')
+          localStorage.removeItem('user')
           window.location.href = '/login'
         }
       } else {
-        localStorage.clear()
         window.location.href = '/login'
       }
     }
-
     return Promise.reject(error)
   }
 )
 
-// ==================== 认证接口 ====================
-
 export const authApi = {
-  login(username, password) {
-    return api.post('/auth/login', { username, password })
-  },
-  register(data) {
-    return api.post('/auth/register', data)
-  },
-  refreshToken(refreshToken) {
-    return api.post('/auth/refresh', { refresh_token: refreshToken })
-  },
-  getMe() {
-    return api.get('/auth/me')
-  },
+  login: (username, password) => api.post('/auth/login', { username, password }),
+  register: (data) => api.post('/auth/register', data),
+  refreshToken: (refresh_token) => api.post('/auth/refresh', { refresh_token }),
+  getMe: () => api.get('/auth/me'),
 }
-
-// ==================== 对话接口 ====================
 
 export const conversationApi = {
-  list() {
-    return api.get('/conversations')
-  },
-  create(title = '新对话') {
-    return api.post('/conversations', { title })
-  },
-  getDetail(convId) {
-    return api.get(`/conversations/${convId}`)
-  },
-  updateTitle(convId, title) {
-    return api.put(`/conversations/${convId}/title`, { title })
-  },
-  delete(convId) {
-    return api.delete(`/conversations/${convId}`)
-  },
+  list: () => api.get('/conversations'),
+  create: (title = '新对话') => api.post('/conversations', { title }),
+  getDetail: (id) => api.get(`/conversations/${id}`),
+  updateTitle: (id, title) => api.put(`/conversations/${id}/title`, { title }),
+  delete: (id) => api.delete(`/conversations/${id}`),
 }
-
-// ==================== 问答接口 ====================
 
 export const chatApi = {
-  send(question, conversationId = null) {
-    return api.post('/chat', { question, conversation_id: conversationId, stream: true })
-  },
+  send: (question, conversation_id = null) =>
+    api.post('/chat', { question, conversation_id, stream: true }),
 }
 
-// ==================== 后台管理接口 ====================
+export const policyApi = {
+  list: (params) => api.get('/policies', { params }),
+  detail: (source) => api.get('/docs', { params: { source } }),
+}
+
+export const escalationApi = {
+  submit: (data) => api.post('/escalations', data),
+}
 
 export const adminApi = {
-  listUsers(params) {
-    return api.get('/admin/users', { params })
-  },
-  updateUserStatus(userId, status) {
-    return api.put(`/admin/users/${userId}/status`, null, { params: { status } })
-  },
-  updateUserRole(userId, role) {
-    return api.put(`/admin/users/${userId}/role`, null, { params: { role } })
-  },
-  getUserConversations(username) {
-    return api.get('/admin/conversations', { params: { username } })
-  },
-  getConversationDetail(convId) {
-    return api.get(`/admin/conversations/${convId}`)
-  },
-  getLogs(params) {
-    return api.get('/admin/logs', { params })
-  },
+  listUsers: (params) => api.get('/admin/users', { params }),
+  updateUserStatus: (id, status) => api.put(`/admin/users/${id}/status`, null, { params: { status } }),
+  updateUserRole: (id, role) => api.put(`/admin/users/${id}/role`, null, { params: { role } }),
+  getUserConversations: (username) => api.get('/admin/conversations', { params: { username } }),
+  getConversationDetail: (id) => api.get(`/admin/conversations/${id}`),
+  getLogs: (params) => api.get('/admin/logs', { params }),
+  clearCache: () => api.post('/admin/cache/clear'),
+  overview: () => api.get('/admin/overview'),
+  listEscalations: (params) => api.get('/admin/escalations', { params }),
+  resolveEscalation: (id, data) => api.put(`/admin/escalations/${id}`, data),
 }
 
 export default api
