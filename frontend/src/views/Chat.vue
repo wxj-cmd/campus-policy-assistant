@@ -72,13 +72,9 @@
       <div class="content-row">
         <!-- 消息流 -->
         <section class="message-area">
-          <div class="message-list" ref="messageListRef" @scroll="onScroll">
+          <div class="message-list" :class="{ 'with-welcome-bg': !messages.length }" ref="messageListRef" @scroll="onScroll">
             <!-- 欢迎区 -->
             <div v-if="!messages.length" class="welcome">
-              <div class="welcome-banner">
-                <img src="@/assets/brand/welcome-banner.jpg" alt="校园风光" />
-                <div class="banner-fade"></div>
-              </div>
               <div class="welcome-body">
                 <AiAvatar :size="52" />
                 <h2>你好，我是攀小智</h2>
@@ -109,9 +105,9 @@
 
                   <template v-if="msg.role === 'assistant' && !msg.streaming">
                     <AgentSteps :steps="msg.agentSteps || []" :active="false" />
-                    <div v-if="msg.sources?.length" class="sources">
-                      <div class="sources-label"><BookMarked :size="13" /> 参考依据（{{ msg.sources.length }}）</div>
-                      <SourceCard v-for="(src, i) in msg.sources" :key="i" :source="src" />
+                    <div v-if="dedupeSources(msg.sources).length" class="sources">
+                      <div class="sources-label"><BookMarked :size="13" /> 参考依据（{{ dedupeSources(msg.sources).length }}）</div>
+                      <SourceCard v-for="(src, i) in dedupeSources(msg.sources)" :key="i" :source="src" @preview="openPreview" />
                     </div>
                     <div class="msg-actions">
                       <button title="复制" @click="copyMessage(msg)"><Copy :size="14" /><span>复制</span></button>
@@ -144,14 +140,30 @@
           </div>
         </section>
 
-        <!-- 证据抽屉 -->
+        <!-- 证据 / 文件预览抽屉 -->
         <aside class="evidence" v-if="evidenceOpen && latestSources.length">
           <div class="evidence-head">
-            <span><BookMarked :size="16" /> 本次回答依据</span>
-            <button class="icon-btn" @click="evidenceOpen = false"><X :size="17" /></button>
+            <span><BookMarked :size="16" /> {{ previewSource ? '文件预览' : '本次回答依据' }}</span>
+            <button class="icon-btn" title="关闭" @click="closeEvidence"><X :size="17" /></button>
+          </div>
+          <div v-if="previewSource" class="preview-bar">
+            <button class="preview-back" @click="previewSource = null">← 依据列表</button>
+            <span class="preview-name truncate">{{ previewSource.source || previewSource.file_name || previewSource.title }}</span>
           </div>
           <div class="evidence-body">
-            <SourceCard v-for="(src, i) in latestSources" :key="i" :source="src" />
+            <template v-if="previewSource">
+              <PageLoading v-if="docPreview.loading" />
+              <EmptyState v-else-if="!docPreview.chunks.length" title="暂无可预览的正文" />
+              <div v-else class="preview-chunks">
+                <div v-for="(chunk, i) in docPreview.chunks" :key="i" class="preview-chunk">
+                  <div v-if="chunk.page" class="preview-chunk-meta">页码 / 位置：{{ chunk.page }}</div>
+                  <div class="preview-chunk-text">{{ chunk.content || chunk.text || '' }}</div>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <SourceCard v-for="(src, i) in latestSources" :key="i" :source="src" @preview="openPreview" />
+            </template>
           </div>
         </aside>
       </div>
@@ -189,8 +201,9 @@ import RoleTag from '@/components/RoleTag.vue'
 import SourceCard from '@/components/SourceCard.vue'
 import AgentSteps from '@/components/AgentSteps.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import PageLoading from '@/components/PageLoading.vue'
 import { useAuthStore } from '@/stores/auth'
-import { conversationApi, escalationApi } from '@/api'
+import { conversationApi, escalationApi, policyApi } from '@/api'
 import { confirm } from '@/utils/confirm'
 import { success, error } from '@/utils/toast'
 
@@ -209,6 +222,8 @@ const searchText = ref('')
 const showScrollDown = ref(false)
 const showProfile = ref(false)
 const evidenceOpen = ref(true)
+const previewSource = ref(null)
+const docPreview = ref({ loading: false, chunks: [] })
 const messageListRef = ref(null)
 const inputRef = ref(null)
 let abortController = null
@@ -241,9 +256,23 @@ const groupedConversations = computed(() => {
   }
   return groups.filter((g) => g.items.length)
 })
+function dedupeSources(list) {
+  const seen = new Set()
+  const out = []
+  for (const src of list || []) {
+    const key = src?.source || src?.file_name || src?.title || ''
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    out.push(src)
+  }
+  return out
+}
+
 const latestSources = computed(() => {
   for (let i = messages.value.length - 1; i >= 0; i--) {
-    if (messages.value[i].role === 'assistant' && messages.value[i].sources?.length) return messages.value[i].sources
+    if (messages.value[i].role === 'assistant' && messages.value[i].sources?.length) {
+      return dedupeSources(messages.value[i].sources)
+    }
   }
   return []
 })
@@ -260,6 +289,7 @@ async function newConversation() {
   messages.value = []
   sidebarOpen.value = false
   evidenceOpen.value = true
+  previewSource.value = null
   nextTick(() => inputRef.value?.focus())
 }
 
@@ -267,6 +297,7 @@ async function switchConversation(id) {
   if (currentConvId.value === id) return
   currentConvId.value = id
   sidebarOpen.value = false
+  previewSource.value = null
   try {
     const res = await conversationApi.getDetail(id)
     messages.value = (res.data.messages || []).map((m, i) => ({
@@ -402,9 +433,28 @@ function regenerate(msg) {
   }
 }
 
+function closeEvidence() {
+  evidenceOpen.value = false
+  previewSource.value = null
+}
+
+async function openPreview(src) {
+  previewSource.value = src
+  evidenceOpen.value = true
+  docPreview.value = { loading: true, chunks: [] }
+  const name = src?.source || src?.file_name || src?.title || ''
+  try {
+    const res = await policyApi.detail(name)
+    docPreview.value = { loading: false, chunks: res.data?.chunks || [] }
+  } catch {
+    docPreview.value = { loading: false, chunks: [] }
+    error('文件预览加载失败')
+  }
+}
+
 async function copyMessage(msg) {
   try {
-    await navigator.clipboard.writeText(msg.content.replace(/\*\*/g, ''))
+    await navigator.clipboard.writeText(stripSourceBlock(msg.content).replace(/\*\*/g, ''))
     success('已复制')
   } catch { error('复制失败') }
 }
@@ -426,9 +476,15 @@ async function escalate() {
 
 function quickQuestion(q) { sendMessage(q) }
 
+function stripSourceBlock(text) {
+  // 模型按提示词会在末尾附「参考依据：《…》」，与下方来源卡片重复，统一由卡片呈现
+  return (text || '').replace(/(?:\r?\n){1,}\s*参考依据[：:][\s\S]*$/, '').trim()
+}
+
 function formatText(text) {
   if (!text) return ''
-  let result = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  let result = stripSourceBlock(text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   result = result.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
   return '<p>' + result.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>') + '</p>'
 }
@@ -457,7 +513,12 @@ function scrollToBottom() {
   })
 }
 
-watch(() => latestSources.value.length, (n) => { if (n) evidenceOpen.value = true })
+watch(() => latestSources.value.length, (n) => {
+  if (n) {
+    evidenceOpen.value = true
+    previewSource.value = null
+  }
+})
 onMounted(async () => {
   await loadConversations()
   if (route.query.q) {
@@ -516,11 +577,9 @@ onMounted(async () => {
 /* 消息区 */
 .message-area { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
 .message-list { flex: 1; overflow-y: auto; padding: var(--space-6) var(--space-5); scroll-behavior: smooth; }
-.welcome { max-width: 760px; margin: 0 auto; }
-.welcome-banner { position: relative; height: 150px; border-radius: var(--radius-lg); overflow: hidden; }
-.welcome-banner img { width: 100%; height: 100%; object-fit: cover; }
-.banner-fade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(247,249,252,0) 40%, var(--color-bg) 100%); }
-.welcome-body { margin-top: -20px; position: relative; text-align: center; }
+.message-list.with-welcome-bg { display: flex; flex-direction: column; background-image: url('@/assets/brand/welcome-banner.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; }
+.welcome { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+.welcome-body { position: relative; width: 100%; text-align: center; padding: var(--space-8) var(--space-6); background: rgba(255,255,255,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.75); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 .welcome-body h2 { font-size: var(--text-xl); margin: var(--space-3) 0 var(--space-2); color: var(--color-brand-deep); }
 .welcome-desc { color: var(--color-text-secondary); margin: 0 0 var(--space-5); }
 .quick-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); max-width: 600px; margin: 0 auto; }
@@ -575,10 +634,18 @@ onMounted(async () => {
 .stop-btn { width: auto; padding: 0 12px; border-radius: var(--radius-sm); background: var(--color-text-secondary); font-size: var(--text-xs); }
 
 /* 证据抽屉 */
-.evidence { width: 300px; flex-shrink: 0; border-left: 1px solid var(--color-border); background: var(--color-surface); display: flex; flex-direction: column; }
+.evidence { width: 340px; flex-shrink: 0; border-left: 1px solid var(--color-border); background: var(--color-surface); display: flex; flex-direction: column; }
 .evidence-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: 1px solid var(--color-divider); font-size: var(--text-sm); font-weight: 500; }
 .evidence-head span { display: flex; align-items: center; gap: 7px; }
 .evidence-body { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 8px; }
+.preview-bar { display: flex; align-items: center; gap: 10px; padding: 8px var(--space-4); border-bottom: 1px solid var(--color-divider); background: var(--color-surface-muted); }
+.preview-back { font-size: var(--text-xs); color: var(--color-primary); white-space: nowrap; }
+.preview-back:hover { text-decoration: underline; }
+.preview-name { font-size: var(--text-xs); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-chunks { display: flex; flex-direction: column; gap: 10px; }
+.preview-chunk { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 10px; background: var(--color-surface); }
+.preview-chunk-meta { font-size: var(--text-xs); color: var(--color-text-tertiary); margin-bottom: 6px; }
+.preview-chunk-text { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
 
 /* 弹窗 */
 .modal-mask { position: fixed; inset: 0; z-index: 3000; background: rgba(15,28,48,.42); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -602,6 +669,6 @@ onMounted(async () => {
   .message-list { padding: var(--space-4) var(--space-3); }
   .composer-wrap { padding: 0 var(--space-3) var(--space-3); }
   .quick-list { grid-template-columns: 1fr; }
-  .welcome-banner { height: 110px; }
+  .welcome-body { padding: var(--space-6) var(--space-4); }
 }
 </style>

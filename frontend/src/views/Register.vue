@@ -139,7 +139,7 @@ async function handleRegister() {
 
 <style scoped>
 .auth-page { display: flex; min-height: 100vh; background: var(--color-surface); }
-.brand-panel { position: relative; width: 45%; max-width: 640px; min-width: 380px; overflow: hidden; background: var(--color-brand-deep); color: #fff; }
+.brand-panel { position: relative; width: 55%; min-width: 480px; overflow: hidden; background: var(--color-brand-deep); color: #fff; }
 .brand-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .brand-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,45,92,.82), rgba(15,45,92,.62) 45%, rgba(15,45,92,.9)); }
 .brand-content { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: var(--space-8) var(--space-10); }
@@ -149,7 +149,7 @@ async function handleRegister() {
 .intro { font-size: var(--text-base); line-height: 1.9; color: rgba(255,255,255,.72); max-width: 420px; }
 .copyright { position: relative; z-index: 1; font-size: var(--text-xs); color: rgba(255,255,255,.5); margin: var(--space-5) 0 0; }
 
-.form-panel { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-8); }
+.form-panel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-8); }
 .form-card { width: 100%; max-width: 460px; }
 .mobile-brand { display: none; }
 .form-card h2 { font-size: var(--text-2xl); margin: 0 0 6px; color: var(--color-brand-deep); }
