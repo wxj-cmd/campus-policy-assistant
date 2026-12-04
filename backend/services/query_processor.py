@@ -375,6 +375,22 @@ class QueryProcessor:
         self.deep_analyzer = DeepAnalyzer()
         self.generator = TaskGenerator()
 
+    def route(self, query: str) -> Dict:
+        """决定走快速RAG还是Agent通道。
+
+        关键点：混合问题（如「奖学金申请条件和转专业流程」）会被 is_simple_query
+        判为 False。若仅按该结果路由，问题会直接进 Agent，导致 process() 内的
+        多意图拆分 + 分意图独立检索逻辑永远不执行（死代码）。
+        因此规则若能确定拆出多意图，即使 is_simple=False 也走快速RAG通道。
+        """
+        is_simple = self.checker.is_simple_query(query)
+        rule_intents = [] if is_simple else self.checker.detect_multi_intent(query)
+        return {
+            "use_fast_rag": is_simple or bool(rule_intents),
+            "is_simple": is_simple,
+            "rule_intents": rule_intents,
+        }
+
     async def process(
         self,
         query: str,

@@ -410,6 +410,26 @@ async def main_async():
         answers = await run_answer_stage(cases, store, config, temps, out_dir)
 
     if retrieval:
+        # 只跑 retrieval 阶段时，复用已有的 answer_grid.json 填充报告的准确率部分，
+        # 避免覆盖掉之前跑过的回答评测结果。
+        if answers is None and (out_dir / "answer_grid.json").exists():
+            with open(out_dir / "answer_grid.json", "r", encoding="utf-8") as f:
+                cached_answers = json.load(f)
+            best = retrieval["results"][0]
+            cached_cfg = cached_answers.get("config", {})
+            same_config = (
+                cached_cfg.get("chunk_size") == best["chunk_size"]
+                and cached_cfg.get("chunk_overlap") == best["chunk_overlap"]
+                and cached_cfg.get("semantic_weight") == best["semantic_weight"]
+                and cached_cfg.get("bm25_weight") == best["bm25_weight"]
+                and cached_cfg.get("max_per_source") == best["max_per_source"]
+            )
+            if same_config:
+                answers = cached_answers
+                print("报告沿用已有 answer_grid.json 的回答评测结果")
+            else:
+                print("警告：新最佳检索配置与已有回答评测的配置不同，"
+                      "报告不沿用旧准确率数据，请重跑 answer 阶段")
         report = write_report(out_dir, retrieval, answers)
         print(f"报告已生成: {report}")
 

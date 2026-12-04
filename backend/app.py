@@ -341,12 +341,13 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
     all_messages = get_conversation_messages(conversation_id)
     history = history_pairs(all_messages)
 
-    # ===== 路由：简单问题 → 快速RAG，复杂问题 → Agent =====
-    is_simple = query_processor.checker.is_simple_query(cleaned_query)
+    # ===== 路由：简单问题/规则可拆多意图 → 快速RAG，其余复杂问题 → Agent =====
+    route_decision = query_processor.route(cleaned_query)
+    use_fast_rag = route_decision["use_fast_rag"]
     final_query = cleaned_query
     contexts = []
 
-    if is_simple:
+    if use_fast_rag:
         # ========== 快速RAG通道（~80%请求，零额外LLM开销） ==========
         results = vector_store.search(cleaned_query, k=10, role=role)
         contexts = [r[0] for r in results]

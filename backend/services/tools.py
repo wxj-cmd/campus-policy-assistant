@@ -69,15 +69,18 @@ def build_tools(role: str, state: Dict) -> List[StructuredTool]:
     actions: List[str] = state.setdefault("actions", [])
 
     def remember(new_docs: List[Dict]) -> List[Dict]:
+        # 必须原地更新：docs 是闭包持有的同一个 list，state["docs"] 也指向它。
+        # 若改成 state["docs"] = unique 重新绑定，闭包里的 docs 仍指向旧 list，
+        # 下一轮工具调用会丢失之前累积的证据（多跳/对比类问题会缺文档）。
         seen = set()
         unique = []
-        for doc in docs + new_docs:
+        for doc in list(docs) + new_docs:
             key = (doc.get("metadata", {}).get("source", ""), doc.get("content", "")[:80])
             if key not in seen:
                 seen.add(key)
                 unique.append(doc)
-        state["docs"] = unique
-        return unique
+        docs[:] = unique
+        return docs
 
     async def search_policy(query: str, top_k: int = 5) -> str:
         actions.append(f"search_policy({query})")

@@ -56,3 +56,6 @@ Thumbs.db
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+
+# ===== 实验过程日志（结果 JSON / MD 保留用于展示） =====
+experiments/results/*.log

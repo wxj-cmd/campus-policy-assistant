@@ -61,6 +61,10 @@ TOP_K = 8
 CHUNK_SIZE = 512
 CHUNK_OVERLAP = 128
 NORMALIZE_VECTORS = True  # FAISS IndexFlatIP 需归一化后才等价于余弦相似度
+# 检索来源多样化：每个源文件最多保留的片段数。
+# 参数寻优实验（experiments/results/report.md）显示每源 3 片段时证据召回@10
+# 在 dev=0.941 / test=1.000，优于每源 2 片段的 0.882，故与实验结论对齐。
+MAX_PER_SOURCE = 3
 
 # ==================== Agent ====================
 AGENT_MAX_STEPS = 8

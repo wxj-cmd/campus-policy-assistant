@@ -24,12 +24,40 @@ def cited_sources(answer: str) -> List[str]:
     return [name.strip() for name in _RE_SOURCE.findall(answer)]
 
 
+def _normalized(name: str) -> str:
+    """规范化文件名用于宽松比对：去扩展名、去前导序号、去标点空白。
+
+    知识库文件名带序号前缀，如「26、攀枝花学院学籍管理办法.pdf」，
+    而模型通常引用去掉序号和扩展名的展示名「攀枝花学院学籍管理办法」。
+    只比对完整文件名会让合法引用被误判为捏造（寻优实验里 citation_valid 恒为 0）。
+    """
+    stem = Path(name).stem
+    stem = re.sub(r"^\s*\d+\s*[、.\-－]\s*", "", stem)  # 去「26、」「1.」「3-」等前缀
+    return re.sub(r"[^\w\u4e00-\u9fff]", "", stem).lower()
+
+
+def _is_known(cited: str, known_norms: List[str]) -> bool:
+    """命中判定：完全相等，或一方是另一方的子串（短名至少 6 字才允许包含）。"""
+    c = _normalized(cited)
+    if not c:
+        return False
+    for k in known_norms:
+        if not k:
+            continue
+        if c == k:
+            return True
+        shorter, longer = (c, k) if len(c) <= len(k) else (k, c)
+        if len(shorter) >= 6 and shorter in longer:
+            return True
+    return False
+
+
 def verify_citations(answer: str, contexts: List[Dict]) -> Dict:
     """检查回答中的引用是否都能在参考文档里找到。"""
     cited = cited_sources(answer)
     known = canonical_sources(contexts)
-    aliases = set(known) | {Path(name).stem for name in known}
-    unknown = [name for name in cited if name not in aliases]
+    known_norms = [_normalized(name) for name in known]
+    unknown = [name for name in cited if not _is_known(name, known_norms)]
     return {
         "cited": cited,
         "known": known,

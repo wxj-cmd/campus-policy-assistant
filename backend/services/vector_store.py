@@ -6,7 +6,7 @@ import time
 import jieba
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
-from backend.config import VECTOR_DIR, TOP_K, NORMALIZE_VECTORS
+from backend.config import VECTOR_DIR, TOP_K, NORMALIZE_VECTORS, MAX_PER_SOURCE
 from backend.services.embedding import embedder
 
 
@@ -306,8 +306,8 @@ class VectorStore:
         else:
             raw_results = self._rrf_fusion(semantic_results, bm25_results, fetch_k)
 
-        # 来源多样化：每个文件最多取 2 条，剩余按分数补足
-        results = self._diversify_sources(raw_results, k, max_per_source=2)
+        # 来源多样化：每个文件最多取 MAX_PER_SOURCE 条，剩余按分数补足
+        results = self._diversify_sources(raw_results, k, max_per_source=MAX_PER_SOURCE)
 
         self.cache.set(cache_key, results)
 
