@@ -67,15 +67,20 @@ def test_anomaly_tags_cover_six_cases_including_misroute():
 
 
 def test_kg_enums_align_with_schema_doc():
-    """实体/关系必须与 docs/KG_SCHEMA.md 的 6 类实体、5 类关系完全一致。"""
+    """实体/关系必须与 docs/KG_SCHEMA.md 的 6 类实体、8 类关系完全一致。
+
+    这条测试是"文档 - 枚举"的对齐闸门：改枚举必须同步改文档，否则文档
+    写的关系类型与代码里跑的不是一回事。
+    """
     assert {e.name for e in EntityType} == {
         "POLICY", "DEPARTMENT", "TOPIC", "AUDIENCE", "CLAUSE", "DATE",
     }
     assert {r.name for r in RelationType} == {
         "PUBLISHED_BY", "BELONGS_TO", "APPLIES_TO", "BASED_ON", "SUPERSEDES",
+        "RESPONSIBLE_BY", "PUBLISHED_ON", "HAS_CLAUSE",
     }
     assert len(list(EntityType)) == 6
-    assert len(list(RelationType)) == 5
+    assert len(list(RelationType)) == 8
 
 
 def test_intent_types_are_unique():

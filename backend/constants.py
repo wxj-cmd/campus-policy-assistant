@@ -121,15 +121,34 @@ class EntityType(_StrEnum):
     DATE = "date"              # 时点（发布/施行/废止）
 
 
+ENTITY_TYPE_LABELS: Dict[EntityType, str] = {
+    EntityType.POLICY: "政策文件",
+    EntityType.DEPARTMENT: "部门",
+    EntityType.TOPIC: "主题",
+    EntityType.AUDIENCE: "适用对象",
+    EntityType.CLAUSE: "关键条款",
+    EntityType.DATE: "时点",
+}
+
+
 @unique
 class RelationType(_StrEnum):
-    """图谱关系类型，与 docs/KG_SCHEMA.md 第 3 节一一对应。"""
+    """图谱关系类型，与 docs/KG_SCHEMA.md 第 3 节一一对应。
 
-    PUBLISHED_BY = "published_by"  # Policy → Department
-    BELONGS_TO = "belongs_to"      # Policy → Topic
-    APPLIES_TO = "applies_to"      # Policy → Audience
-    BASED_ON = "based_on"          # Policy → Policy（依据/引用）
-    SUPERSEDES = "supersedes"      # Policy → Policy（修订/替代）
+    v1.1 新增两条：``RESPONSIBLE_BY``（责任部门）与 ``PUBLISHED_ON``（发布时点）。
+    前者因为实测 127 份文件里落款发文机关绝大多数是「攀枝花学院」，区分度几乎为零，
+    而用户真正要问的是「这事找谁」——答案在「由XX负责解释」句里；
+    后者补上 Date 实体缺边的问题（原设计有 Date 节点却没有连边，图是断的）。
+    """
+
+    PUBLISHED_BY = "published_by"      # Policy → Department（发文机关）
+    BELONGS_TO = "belongs_to"          # Policy → Topic
+    APPLIES_TO = "applies_to"          # Policy → Audience
+    BASED_ON = "based_on"              # Policy → Policy（依据/引用）
+    SUPERSEDES = "supersedes"          # Policy → Policy（修订/替代）
+    RESPONSIBLE_BY = "responsible_by"  # Policy → Department（负责解释/实施）
+    PUBLISHED_ON = "published_on"      # Policy → Date
+    HAS_CLAUSE = "has_clause"          # Policy → Clause（关键条款）
 
 
 RELATION_LABELS: Dict[RelationType, str] = {
@@ -138,6 +157,9 @@ RELATION_LABELS: Dict[RelationType, str] = {
     RelationType.APPLIES_TO: "适用于",
     RelationType.BASED_ON: "依据/引用",
     RelationType.SUPERSEDES: "修订/替代",
+    RelationType.RESPONSIBLE_BY: "负责解释",
+    RelationType.PUBLISHED_ON: "发布于",
+    RelationType.HAS_CLAUSE: "包含条款",
 }
 
 

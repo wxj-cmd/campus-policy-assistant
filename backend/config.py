@@ -123,6 +123,27 @@ OUT_OF_SCOPE_CONFIDENCE_SPAN = float(
     os.environ.get("OUT_OF_SCOPE_CONFIDENCE_SPAN", "0.20")
 )
 
+# ==================== 知识图谱 ====================
+# 抽取规则外置：正则、部门别名、主题词表、关系触发词、质量阈值都在 JSON 里。
+KG_SEED_PATH = os.environ.get("KG_SEED_PATH", str(BASE_DIR / "data" / "kg_seed.json"))
+KG_GRAPH_DIR = KNOWLEDGE_DIR / "kg"
+KG_GRAPH_PATH = os.environ.get("KG_GRAPH_PATH", str(KG_GRAPH_DIR / "graph.json"))
+# 抽取产出的质量报告（实体/关系计数、未解析引用、覆盖率），供实验报告引用。
+KG_REPORT_PATH = os.environ.get(
+    "KG_REPORT_PATH", str(ROOT_DIR / "experiments" / "results" / "kg_report.json")
+)
+# 主题判定：标题命中权重高于正文（标题是人工起的，信号最强）；
+# 加权分低于阈值则不建 BELONGS_TO 边，宁缺勿滥——错的主题边会污染主题聚合。
+KG_TOPIC_TITLE_WEIGHT = float(os.environ.get("KG_TOPIC_TITLE_WEIGHT", "2.0"))
+KG_TOPIC_BODY_WEIGHT = float(os.environ.get("KG_TOPIC_BODY_WEIGHT", "1.0"))
+# 阈值用 idf 加权分（不是命中次数），标定见 experiments/results/kg_report.json
+KG_TOPIC_MIN_SCORE = float(os.environ.get("KG_TOPIC_MIN_SCORE", "1.0"))
+# 关键条款抽取上限：条款节点只做证据锚点，不做全文复制，避免与向量库重复存一遍。
+KG_CLAUSE_MAX_PER_POLICY = int(os.environ.get("KG_CLAUSE_MAX_PER_POLICY", "8"))
+# 引用解析：同一标题对应多份文件时（如新旧两版《学籍管理办法》），
+# 取发布日最新的一份视为当前版本；无日期时按切片数取更完整的一份。
+KG_REFERENCE_AMBIGUITY_LIMIT = int(os.environ.get("KG_REFERENCE_AMBIGUITY_LIMIT", "5"))
+
 # ==================== Agent ====================
 AGENT_MAX_STEPS = 8
 AGENT_MAX_PARSE_FAILS = 2

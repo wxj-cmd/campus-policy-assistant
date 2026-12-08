@@ -14,10 +14,13 @@ env/
 *.db-shm
 *.db-wal
 
-# ===== 知识库：原始文档 + 生成的向量索引 =====
+# ===== 知识库：原始文档 + 生成的向量索引 + 图谱 =====
 # 体积大、可能涉密；用 backend/init_knowledge.py 与 backend/rebuild_index.py 重建
 zsk/
 backend/knowledge/vectors/
+# 图谱由 build 命令从切片重建：python -m backend.services.kg.build
+# 质量报告（experiments/results/kg_report.json）保留入库，作为实验指标来源
+backend/knowledge/kg/
 # Word 转 PDF 的预览缓存（可重建）
 backend/knowledge/previews/
 

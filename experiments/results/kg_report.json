@@ -1,0 +1,331 @@
+{
+  "seed": {
+    "version": 1,
+    "degraded": false,
+    "errors": [],
+    "source": "E:\\panzhihua-qa\\backend\\data\\kg_seed.json",
+    "sha256_12": "8148a6ed8399",
+    "departments": 22,
+    "topics": 9,
+    "audiences": 10
+  },
+  "sources": 127,
+  "policy_nodes": 127,
+  "policy_coverage": 1.0,
+  "stats": {
+    "nodes": 1117,
+    "edges": 1360,
+    "node_types": {
+      "policy": 127,
+      "department": 14,
+      "topic": 9,
+      "clause": 872,
+      "date": 86,
+      "audience": 9
+    },
+    "relation_types": {
+      "published_by": 127,
+      "belongs_to": 127,
+      "has_clause": 872,
+      "published_on": 124,
+      "applies_to": 26,
+      "responsible_by": 72,
+      "based_on": 12
+    },
+    "dropped": {}
+  },
+  "reference": {
+    "total": 231,
+    "in_corpus": 12,
+    "external": 219,
+    "external_rate": 0.9481,
+    "external_samples": [
+      {
+        "source": "1.攀枝花学院“十四五”专业建设规划.doc",
+        "relation": "based_on",
+        "target_title": "四川省高等教育高质量发展重点行动方案（2021-2025年）",
+        "trigger": "根据",
+        "snippet": "根据《四川省高等教育高质量发展重点行动方案（2021-2025年）》",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院学籍管理办法.pdf",
+        "relation": "supersedes",
+        "target_title": "攀枝花学院学生学籍管理规定",
+        "trigger": "废止",
+        "snippet": "《攀枝花学院学生学籍管理规定》（攀学院〔2017〕61号）文件废止",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院教材建设管理办法.pdf",
+        "relation": "supersedes",
+        "target_title": "关于成立攀枝花学院教材工作领导小组的通知",
+        "trigger": "废止",
+        "snippet": "《关于成立攀枝花学院教材工作领导小组的通知》（攀学院〔2021〕59号）同时废止",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院课程建设管理办法.doc",
+        "relation": "based_on",
+        "target_title": "攀枝花学院教学工作量计算办法",
+        "trigger": "按照",
+        "snippet": "按照《攀枝花学院教学工作量计算办法》",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院课程建设管理办法.doc",
+        "relation": "based_on",
+        "target_title": "攀枝花学院教学工作量计算办法",
+        "trigger": "按照",
+        "snippet": "按照《攀枝花学院教学工作量计算办法》",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院课程建设管理办法.doc",
+        "relation": "supersedes",
+        "target_title": "关于做好校级精品开放课程建设工作的通知",
+        "trigger": "废止",
+        "snippet": "《关于做好校级精品开放课程建设工作的通知》（攀学院教〔2013〕30号）同时废止",
+        "candidates": 0
+      },
+      {
+        "source": "1.攀枝花学院高级访问学者选派和管理办法.pdf",
+        "relation": "supersedes",
+        "target_title": "攀枝花学院高级访问学者",
+        "trigger": "废止",
+        "snippet": "《攀枝花学院高级访问学者》（攀学院〔2014〕34号）废止",
+        "candidates": 0
+      },
+      {
+        "source": "1.非学历教育管理办法（试行）.pdf",
+        "relation": "based_on",
+        "target_title": "普通高等学校举办非学历教育管理规定",
+        "trigger": "根据",
+        "snippet": "根据《普通高等学校举办非学历教育管理规定（试行）》",
+        "candidates": 0
+      },
+      {
+        "source": "10.关于印发《攀枝花学院课程考核管理办法》的通知.pdf",
+        "relation": "based_on",
+        "target_title": "关于深化本科教育教学改革全面提高人才培养质量的意见",
+        "trigger": "根据",
+        "snippet": "根据《关于深化本科教育教学改革全面提高人才培养质量的意见》",
+        "candidates": 0
+      },
+      {
+        "source": "10.关于印发《攀枝花学院课程考核管理办法》的通知.pdf",
+        "relation": "supersedes",
+        "target_title": "攀枝花学院课程考试管理办法",
+        "trigger": "废止",
+        "snippet": "《攀枝花学院课程考试管理办法》（攀学院〔2019〕60号）同时废止",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中国共产党章程",
+        "trigger": "依据",
+        "snippet": "依据《中国共产党章程》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中国共产党纪律处分条例",
+        "trigger": "按照",
+        "snippet": "按照《中国共产党纪律处分条例》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中华人民共和国公职人员政务处分法",
+        "trigger": "按照",
+        "snippet": "按照《中华人民共和国公职人员政务处分法》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "事业单位工作人员处分暂行规定",
+        "trigger": "按照",
+        "snippet": "按照《事业单位工作人员处分暂行规定》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中国共产党纪律处分条例",
+        "trigger": "按照",
+        "snippet": "按照《中国共产党纪律处分条例》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中华人民共和国公职人员政务处分法",
+        "trigger": "按照",
+        "snippet": "按照《中华人民共和国公职人员政务处分法》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "事业单位工作人员处分暂行规定",
+        "trigger": "按照",
+        "snippet": "按照《事业单位工作人员处分暂行规定》",
+        "candidates": 0
+      },
+      {
+        "source": "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+        "relation": "based_on",
+        "target_title": "中国共产党党内监督条例",
+        "trigger": "根据",
+        "snippet": "根据《中国共产党党内监督条例》",
+        "candidates": 0
+      },
+      {
+        "source": "13关于进一步加强和改进新时代学校统一战线工作的实施意见.PDF",
+        "relation": "supersedes",
+        "target_title": "中共攀枝花学院委员会关于进一步加强统一战线工作的实施意见",
+        "trigger": "废止",
+        "snippet": "《中共攀枝花学院委员会关于进一步加强统一战线工作的实施意见》（攀学院党〔2017〕49号）同时废止",
+        "candidates": 0
+      },
+      {
+        "source": "14、关于印发《关于落实全面从严治党党委主体责任和纪委监督责任的实施意见》的通知.pdf",
+        "relation": "based_on",
+        "target_title": "中国共产党章程",
+        "trigger": "根据",
+        "snippet": "根据《中国共产党章程》",
+        "candidates": 0
+      }
+    ],
+    "note": "未解析的引用终点多为国家/省级上位法（如《中国共产党章程》），语料库内无对应文件，属正常外部引用；仅终点存在于语料库时才建边。"
+  },
+  "completeness": {
+    "with_doc_no": 124,
+    "with_publish_date": 124,
+    "with_topic": 127,
+    "without_doc_no": [
+      "1.攀枝花学院“十四五”专业建设规划.doc",
+      "44攀枝花学院教职工代表大会章程.doc",
+      "章程标准版.docx"
+    ],
+    "without_publish_date": [
+      "1.攀枝花学院“十四五”专业建设规划.doc",
+      "44攀枝花学院教职工代表大会章程.doc",
+      "章程标准版.docx"
+    ],
+    "without_topic": []
+  },
+  "topic_distribution": {
+    "教学": 48,
+    "学籍": 10,
+    "人事": 17,
+    "财务审计": 9,
+    "党建思政": 18,
+    "科研": 6,
+    "后勤保障": 11,
+    "奖助": 5,
+    "学生事务": 3
+  },
+  "department_distribution": {
+    "攀枝花学院": 117,
+    "教务处": 37,
+    "纪委": 3,
+    "中共攀枝花学院委员会": 13,
+    "党委宣传部": 2,
+    "人事处": 5,
+    "审计处": 2,
+    "学生处": 6,
+    "团委": 1,
+    "研究生处": 1,
+    "计财处": 4,
+    "党委组织部": 5,
+    "科研处": 2,
+    "档案馆": 1
+  },
+  "title_collisions": {
+    "攀枝花学院学籍管理办法": [
+      "1.攀枝花学院学籍管理办法.pdf",
+      "26、攀枝花学院学籍管理办法.pdf",
+      "71、攀枝花学院学籍管理办法.doc"
+    ],
+    "攀枝花学院课程建设管理办法": [
+      "1.攀枝花学院课程建设管理办法.doc",
+      "86攀枝花学院课程建设管理办法.doc"
+    ],
+    "监督执纪四种形态实施办法": [
+      "107、关于印发《监督执纪四种形态实施办法》的通知.doc",
+      "17、关于印发《监督执纪四种形态实施办法》的通知.pdf"
+    ],
+    "中共攀枝花学院党委巡察工作办法": [
+      "155中共攀枝花学院党委巡察工作办法.doc",
+      "15、中共攀枝花学院党委巡察工作办法.pdf"
+    ],
+    "攀枝花学院内部审计工作规定": [
+      "25、攀枝花学院内部审计工作规定.pdf",
+      "42、攀枝花学院内部审计工作规定.doc"
+    ],
+    "落实过程一流加强学业预警与学业帮扶工作实施办法": [
+      "27、落实过程一流加强学业预警与学业帮扶工作实施办法.doc",
+      "7.落实过程一流加强学业预警与学业帮扶工作实施办法.pdf"
+    ],
+    "关于全面推进课程思政建设的实施方案": [
+      "3.关于全面推进课程思政建设的实施方案.pdf",
+      "68、关于全面推进课程思政建设的实施方案.doc"
+    ],
+    "攀枝花学院辅导员分类定级实施办法": [
+      "31、攀枝花学院辅导员分类定级实施办法.pdf",
+      "57、攀枝花学院辅导员分类定级实施办法.doc"
+    ],
+    "攀枝花学院食堂及餐饮服务管理办法": [
+      "42、攀枝花学院食堂及餐饮服务管理办法.pdf",
+      "74、攀枝花学院食堂及餐饮服务管理办法.doc"
+    ],
+    "教学单位教学业绩比例核定办法": [
+      "2.教学单位教学业绩比例核定办法.pdf",
+      "37、教学单位教学业绩比例核定办法.doc",
+      "教学单位教学业绩比例核定办法.pdf"
+    ],
+    "教师教学工作规范": [
+      "27、教师教学工作规范.pdf",
+      "4.教师教学工作规范.pdf"
+    ],
+    "课程思政教学研究与示范中心建设方案": [
+      "3.课程思政教学研究与示范中心建设方案.pdf",
+      "69、课程思政教学研究与示范中心建设方案.doc"
+    ],
+    "攀枝花学院教育教学成果奖评选办法": [
+      "4.攀枝花学院教育教学成果奖评选办法.pdf",
+      "攀枝花学院教育教学成果奖评选办法.pdf"
+    ]
+  },
+  "quality_gates": [
+    {
+      "item": "Policy 节点覆盖率",
+      "value": 1.0,
+      "target": "= 1.0",
+      "pass": true
+    },
+    {
+      "item": "悬空边数（终点不存在/类型不符）",
+      "value": 0,
+      "target": "= 0",
+      "pass": true
+    },
+    {
+      "item": "外部引用率（终点不在语料库）",
+      "value": 0.9481,
+      "target": "<= 0.95",
+      "pass": true
+    },
+    {
+      "item": "实体/关系精度",
+      "value": "需人工抽检 20 份",
+      "target": ">= 0.85 / 0.75",
+      "pass": null
+    }
+  ]
+}
