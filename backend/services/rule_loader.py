@@ -41,8 +41,37 @@ _FALLBACK_RAW: Dict[str, Any] = {
         "topic_keywords": [],
         "vague_words": [],
     },
+    "scope": {
+        "business_topics": [],
+        "off_topic_hints": [],
+    },
+    "llm_analysis": {},
+    "out_of_scope": {},
     "suggested_approaches": [],
 }
+
+# 通用疑问/流程词：几乎任何问题都会命中，不能当作"业务主题"用来判越界。
+# scope.business_topics 缺失时，用 topic_keywords 减去这些词兜底。
+_GENERIC_WORDS = frozenset({
+    "能否", "可以", "怎么", "如何", "哪些", "什么",
+    "条件", "要求", "标准", "规定", "办法", "细则",
+    "手续", "材料", "表格", "模板",
+    "时间", "地点", "部门", "科室", "办公室",
+    "电话", "联系", "咨询", "办理", "处理",
+})
+
+# 提示词缺失时的最小可用版本：只要还能产出 JSON，L3 就能工作。
+_FALLBACK_ANALYSIS_PROMPT = (
+    "分析用户输入的意图，只输出JSON，字段为 intents/ambiguity/"
+    "clarification_needed/clarification_questions/suggested_approaches。\n"
+    "用户身份：{role}\n用户输入：{query}\n对话上下文：{context}"
+)
+
+# 越界拒答话术缺失时的兜底：仍然要给出可操作的方向，而不是干巴巴一句"不知道"
+_FALLBACK_OUT_OF_SCOPE_ANSWER = (
+    "抱歉，这个问题不在校内制度文件的范围内。我是攀枝花学院政策助手，"
+    "可以回答学籍、奖助、教学、毕业、处分等方面的规定，欢迎换个问法。"
+)
 
 
 class IntentRules:
@@ -60,6 +89,9 @@ class IntentRules:
         "noise_prefix", "noise_suffix", "repeated_punct", "repeated_word",
         "reference_words", "connector",
         "topic_keywords", "vague_words",
+        "business_topics", "off_topic_hints",
+        "analysis_system_prompt", "analysis_prompt_template",
+        "out_of_scope_answer",
         "_approaches",
     )
 
@@ -108,6 +140,44 @@ class IntentRules:
         )
         if not self.topic_keywords:
             self._degrade("topic_keywords 为空，路由将无法识别主题，全部按简单问题处理")
+
+        # 越界判定用的业务主题词。未配置时从 topic_keywords 减去通用疑问词兜底，
+        # 保证「没配 scope 段」的旧规则文件仍能判越界，只是精度略低。
+        scope = raw.get("scope") or {}
+        configured_topics = tuple(
+            dict.fromkeys(
+                w for w in scope.get("business_topics") or [] if isinstance(w, str) and w
+            )
+        )
+        if configured_topics:
+            self.business_topics = configured_topics
+        else:
+            self.business_topics = tuple(
+                w for w in self.topic_keywords if w not in _GENERIC_WORDS
+            )
+            if self.topic_keywords:
+                self._degrade(
+                    "scope.business_topics 未配置，已用 topic_keywords 扣除通用疑问词兜底"
+                )
+        self.off_topic_hints: Tuple[str, ...] = tuple(
+            dict.fromkeys(
+                w for w in scope.get("off_topic_hints") or [] if isinstance(w, str) and w
+            )
+        )
+
+        analysis = raw.get("llm_analysis") or {}
+        self.analysis_system_prompt = str(
+            analysis.get("system_prompt") or "你只输出JSON，不要任何其他内容。"
+        )
+        self.analysis_prompt_template = str(
+            analysis.get("prompt_template") or _FALLBACK_ANALYSIS_PROMPT
+        )
+
+        # 越界拒答话术：让非开发人员也能改文案，不必改代码
+        out_scope = raw.get("out_of_scope") or {}
+        self.out_of_scope_answer = str(
+            out_scope.get("answer") or _FALLBACK_OUT_OF_SCOPE_ANSWER
+        )
 
         self._approaches: Tuple[Tuple[frozenset, Tuple[str, ...]], ...] = self._parse_approaches(
             raw.get("suggested_approaches") or []
@@ -161,6 +231,14 @@ class IntentRules:
     def is_vague_word(self, text: str) -> bool:
         return text in self.vague_words
 
+    def business_topic_matches(self, text: str) -> List[str]:
+        """文本命中的业务领域词。越界判定用它做"是不是校内政策问题"的保护项。"""
+        return [kw for kw in self.business_topics if kw in text]
+
+    def off_topic_matches(self, text: str) -> List[str]:
+        """命中的校外商聊提示词，仅用于提高越界置信度，不单独构成判据。"""
+        return [kw for kw in self.off_topic_hints if kw in text]
+
     def suggested_approaches_for(self, query: str) -> List[str]:
         """按规则顺序返回首个命中的建议列表；无命中返回空列表（与原实现一致）。"""
         for keywords, approaches in self._approaches:
@@ -178,6 +256,8 @@ class IntentRules:
             "sha256_12": self.source_sha256,
             "topic_keywords": len(self.topic_keywords),
             "vague_words": len(self.vague_words),
+            "business_topics": len(self.business_topics),
+            "off_topic_hints": len(self.off_topic_hints),
             "approach_rules": len(self._approaches),
         }
 

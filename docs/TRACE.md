@@ -45,12 +45,12 @@ Agent 工具轨迹只存在内存 `state["actions"]`（回答结束即丢）、�
 |---|---|---|
 | 标识 | `request_id`, `user_id`, `username`, `role`, `conversation_id` | 谁在哪个会话问的 |
 | 问题 | `question` | 原始提问 |
-| 路由 | `channel`, `intent_type`, `route_reason`, `is_simple`, `intents` | 走哪条链路、为什么、拆出哪些子意图 |
+| 路由 | `channel`, `intent_type`, `intent_confidence`, `intent_reason`, `route_reason`, `is_simple`, `intents` | 走哪条链路、为什么、置信度多少、拆出哪些子意图 |
 | 检索 | `retrieved_count`, `sources`, `top_semantic_score` | 命中片段数、文件名列表、**语义余弦相似度**（不是 RRF 分） |
 | Agent | `tool_actions`, `tool_errors` | 工具调用序列（字符串形式，与原 `actions` 一致）、异常工具名 |
 | 图谱 | `graph_hits` | 图谱命中记录（路径、关系、分数） |
 | 引用 | `citation_valid`, `citation_unknown` | 合法引用 / 未验证引用 |
-| 结论 | `outcome`, `status`, `error`, `fallback_reason`, `latency_ms` | `outcome`：answer / clarify / escalate / refuse / no_context / error |
+| 结论 | `outcome`, `status`, `error`, `fallback_reason`, `latency_ms` | `outcome`：answer / clarify / escalate / refuse / no_context / **out_of_scope** / error |
 | 判定 | `anomaly_tags`, `anomaly_reasons` | 自动生成的标签与人类可读理由 |
 
 ## 4. 六类异常标签的判定口径
@@ -64,11 +64,18 @@ Agent 工具轨迹只存在内存 `state["actions"]`（回答结束即丢）、�
 | `no_context` | `outcome == no_context`（检索 0 命中兜底） | 定位知识库未覆盖 |
 | `low_relevance` | `outcome == answer` 且语义 top-1 < `LOW_RELEVANCE_SEMANTIC_SCORE` | 定位"答了但不对题" |
 | `tool_failure` | `tool_errors` 非空（Agent 捕获到的工具异常） | 定位工具链故障 |
-| `fallback` | `fallback_reason` 非空（function calling 异常、Agent 无证据等） | 定位降级 |
+| `fallback` | `fallback_reason` 非空（function calling 异常、Agent 无证据、规则文件降级、**大模型生成中断**） | 定位降级 |
 | `misroute` | ① 进 Agent 却零工具调用（过度路由）② 规则判非简单却走单轮快速 RAG（路由不足） | 定位意图误判 |
 
 **只对 `outcome == answer` 判定 `low_relevance` / `misroute`**：追问和转人工本来就不靠
 检索作答，标成低相关或误路由是噪音。
+
+**生成中断必须打标**：`llm.chat_with_messages` 调用失败时不抛异常，而是往流里写
+`[生成中断: ...]`。早期版本没识别这个标记，失败记录会显示 `outcome=answer`、
+无任何异常标签——用户看到报错、管理端却一切正常。现在由
+`_mark_generation_outcome()` 统一判定：含标记则 `outcome=error` 并写
+`fallback_reason`，从而命中 `fallback` 标签。实测（2026-12-08 云端欠费期间）
+三条请求全部被正确标出。
 
 ## 5. 事务边界
 

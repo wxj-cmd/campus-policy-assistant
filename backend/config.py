@@ -110,6 +110,19 @@ LOW_RELEVANCE_SEMANTIC_SCORE = float(
     os.environ.get("LOW_RELEVANCE_SEMANTIC_SCORE", "0.45")
 )
 
+# ==================== 越界判定（知识库外问题） ====================
+# 语义 top-1 低于该值 **且** 未命中任何业务领域词 → 判为越界。
+# 数值来自实测校准：库内 22 题最低 0.579、库外 14 条最高 0.542，
+# 阈值在 [0.55, 0.62] 区间内误拒=0 且全部拦截，取区间中点 0.59。
+# 依据见 experiments/results/scope_calibration.json 与 docs/THRESHOLDS.md 第六节。
+OUT_OF_SCOPE_SEMANTIC_SCORE = float(
+    os.environ.get("OUT_OF_SCOPE_SEMANTIC_SCORE", "0.59")
+)
+# 越界置信度的归一口径：低于阈值达到该幅度即视为"确定越界"（置信度封顶）。
+OUT_OF_SCOPE_CONFIDENCE_SPAN = float(
+    os.environ.get("OUT_OF_SCOPE_CONFIDENCE_SPAN", "0.20")
+)
+
 # ==================== Agent ====================
 AGENT_MAX_STEPS = 8
 AGENT_MAX_PARSE_FAILS = 2

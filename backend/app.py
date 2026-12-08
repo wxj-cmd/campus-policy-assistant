@@ -32,7 +32,9 @@ from backend.services.auth_service import (
     get_current_user_from_token, get_client_ip
 )
 from backend.services.vector_store import vector_store
-from backend.services.llm import llm, AnswerCleaner, StreamSanitizer
+from backend.services.llm import (
+    llm, AnswerCleaner, StreamSanitizer, generation_interrupted,
+)
 from backend.services.query_processor import query_processor
 from backend.services.agent import QAAgent
 from backend.services.sensitive_word import contains_sensitive, mask
@@ -298,6 +300,21 @@ def _trace_row(trace: TraceBuilder, status: TraceStatus = TraceStatus.COMPLETED)
     return row if tracing_enabled() else None
 
 
+def _mark_generation_outcome(trace: TraceBuilder, full_answer: str) -> None:
+    """按生成结果标记 outcome。
+
+    ``llm.chat_with_messages`` 在调用失败时不抛异常，而是往流里写一段
+    ``[生成中断: ...]``。若不识别这个标记，一次失败会被记成"正常回答且无异常
+    标签"——用户看到报错、管理端却一切正常，等于追踪失效。
+    """
+    if generation_interrupted(full_answer):
+        trace.outcome = "error"
+        trace.error = "大模型生成中断"
+        trace.fallback_reason = "大模型生成中断（调用失败），回答内容不可用"
+    else:
+        trace.outcome = "answer"
+
+
 @app.post("/api/chat")
 async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request: Request = None):
     """发送消息并获取回答（支持智能查询处理）。
@@ -393,21 +410,27 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
     all_messages = get_conversation_messages(conversation_id)
     history = history_pairs(all_messages)
 
-    # ===== 路由：简单问题/规则可拆多意图 → 快速RAG，其余复杂问题 → Agent =====
+    # ===== 路由：SIMPLE/MULTI_INTENT/VAGUE → 快速RAG，COMPLEX → Agent =====
     route_decision = query_processor.route(cleaned_query)
     use_fast_rag = route_decision["use_fast_rag"]
     is_simple = route_decision["is_simple"]
     rule_intents = route_decision["rule_intents"]
+    route_intent_type = route_decision["intent_type"]
+    route_reason = route_decision["reason"]
     final_query = cleaned_query
     contexts = []
     retrieval_meta: dict = {}
 
+    # 规则文件降级时要能在 trace 里看到，否则会静默按简单问题处理
+    if route_decision.get("fallback_reason"):
+        trace.fallback_reason = route_decision["fallback_reason"]
+
     if use_fast_rag:
-        reason = "规则判定为简单问题" if is_simple else "规则拆出多个子意图，走分意图检索"
-        trace.set_route(RouteChannel.FAST_RAG, reason, is_simple, rule_intents)
+        trace.set_route(RouteChannel.FAST_RAG, route_reason, is_simple, rule_intents,
+                        route_intent_type, route_decision["confidence"], route_reason)
     else:
-        trace.set_route(RouteChannel.AGENT, "含对比/多步推理特征，交 Agent 工具链",
-                        is_simple, rule_intents, IntentType.COMPLEX.value)
+        trace.set_route(RouteChannel.AGENT, route_reason, is_simple, rule_intents,
+                        route_intent_type, route_decision["confidence"], route_reason)
 
     if use_fast_rag:
         # ========== 快速RAG通道（~80%请求，零额外LLM开销） ==========
@@ -416,6 +439,21 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
         )
         contexts = [r[0] for r in results]
         trace.set_retrieval(contexts, retrieval_meta)
+
+        # ===== 越界判定：语义分低且未命中业务主题词 → 直接引导，不进生成 =====
+        scope = query_processor.check_scope(cleaned_query, retrieval_meta.get("semantic_top"))
+        if scope.out_of_scope:
+            refuse_text = query_processor.out_of_scope_answer()
+            async def out_of_scope_response():
+                yield refuse_text
+            add_message(conversation_id, "assistant", refuse_text, request_id=request_id)
+            answer_cache.set(user["id"], req.question, refuse_text)
+            trace.intent_type = IntentType.OUT_OF_SCOPE.value
+            trace.intent_reason = scope.reason
+            trace.route_reason = f"越界拒答（置信度 {scope.confidence:.2f}）：{scope.reason}"
+            trace.outcome = "out_of_scope"
+            add_query_trace(_trace_row(trace))
+            return StreamingResponse(out_of_scope_response(), media_type="text/plain")
 
         if not contexts:
             hint = "（当前身份：学生，仅可检索公开文档）" if role == "student" else ""
@@ -442,6 +480,9 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             retrieve_func=retrieve_for_intent
         )
         trace.intent_type = intent_type_from_processed(processed["type"])
+        # L3 大模型分析降级时记录原因，FALLBACK 标签据此生成
+        if processed.get("fallback_reason"):
+            trace.fallback_reason = processed["fallback_reason"]
 
         # RAG-追问
         if processed["type"] == "clarify":
@@ -491,7 +532,7 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
                     logger.warning("回答包含未验证引用 requestId=%s: %s",
                                    request_id, citation["unknown"])
                 trace.set_citation(citation)
-                trace.outcome = "answer"
+                _mark_generation_outcome(trace, full_answer)
                 finalize_turn(
                     conversation_id=conversation_id,
                     assistant_content=cleaned,
@@ -594,7 +635,7 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             logger.warning("回答包含未在参考文档中出现的引用 requestId=%s: %s",
                            request_id, citation["unknown"])
         trace.set_citation(citation)
-        trace.outcome = "answer"
+        _mark_generation_outcome(trace, full_answer)
         finalize_turn(
             conversation_id=conversation_id,
             assistant_content=cleaned,

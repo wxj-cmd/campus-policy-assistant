@@ -195,6 +195,9 @@ class TraceBuilder:
         self.channel: str = ""
         self.route_reason: str = ""
         self.intent_type: str = ""
+        # 意图判定的置信度与依据：只有通道名无法复盘"为什么这么路由"
+        self.intent_confidence: Optional[float] = None
+        self.intent_reason: str = ""
         self.is_simple: Optional[bool] = None
         self.intents: List[Dict[str, Any]] = []
 
@@ -226,7 +229,9 @@ class TraceBuilder:
     def set_route(self, channel: RouteChannel, reason: str,
                   is_simple: Optional[bool] = None,
                   intents: Optional[List[Dict]] = None,
-                  intent_type: str = "") -> None:
+                  intent_type: str = "",
+                  confidence: Optional[float] = None,
+                  intent_reason: str = "") -> None:
         self.channel = channel.value
         self.route_reason = reason
         self.is_simple = is_simple
@@ -234,6 +239,10 @@ class TraceBuilder:
             self.intents = intents
         if intent_type:
             self.intent_type = intent_type
+        if confidence is not None:
+            self.intent_confidence = float(confidence)
+        if intent_reason:
+            self.intent_reason = intent_reason
 
     def set_retrieval(self, contexts: List[Dict], meta: Optional[Dict] = None) -> None:
         self.retrieved_count = len(contexts)
@@ -281,6 +290,8 @@ class TraceBuilder:
             "conversation_id": self.conversation_id,
             "question": self.question,
             "intent_type": self.intent_type,
+            "intent_confidence": self.intent_confidence,
+            "intent_reason": self.intent_reason,
             "channel": self.channel,
             "route_reason": self.route_reason,
             "is_simple": None if self.is_simple is None else int(self.is_simple),

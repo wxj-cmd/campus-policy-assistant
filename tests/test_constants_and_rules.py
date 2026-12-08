@@ -1,9 +1,10 @@
 """底座测试：枚举契约 + 规则外置一致性 + 加载器降级行为。
 
-一致性断言用 ``ast`` 解析旧代码而非 import ``query_processor``——后者会连带加载
-embedding / torch，测试变慢且在本机容易因依赖冲突失败。
+一致性基准来自 ``tests/fixtures/legacy_intent_values.json``——这是外置前从
+``query_processor.py`` 的类属性里用 AST 抠出来的原始值快照。之所以冻结成文件
+而不是继续解析源码：该文件重构成编排层后，旧类属性已不存在，但"外置后
+规则一条不丢"这个保证必须长期有效。夹具是回归基准，不是死代码。
 """
-import ast
 import json
 from pathlib import Path
 
@@ -22,31 +23,13 @@ from backend.constants import (
 from backend.services import rule_loader
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_QP = ROOT / "backend" / "services" / "query_processor.py"
 RULES_JSON = ROOT / "backend" / "data" / "intent_rules.json"
+LEGACY_FIXTURE = ROOT / "tests" / "fixtures" / "legacy_intent_values.json"
 
 
-def _legacy_value(attr: str):
-    """从 query_processor.py 里取出类属性 ``attr`` 的字面值（不执行文件）。"""
-    tree = ast.parse(LEGACY_QP.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Assign):
-            continue
-        for target in node.targets:
-            # 类体里的赋值目标是 Name（NOISE_PREFIX = ...），模块级也是 Name；
-            # 只有 self.xxx = ... 才是 Attribute，两种都接受以免漏匹配。
-            if isinstance(target, ast.Name) and target.id == attr:
-                return node.value
-            if isinstance(target, ast.Attribute) and target.attr == attr:
-                return node.value
-    raise AssertionError(f"旧代码里找不到 {attr}")
-
-
-def _legacy_pattern(attr: str) -> str:
-    node = _legacy_value(attr)
-    assert isinstance(node, ast.Call), f"{attr} 不是 re.compile(...) 调用"
-    # 相邻字符串字面量在解析阶段已合并，args[0] 就是一个完整 Constant
-    return ast.literal_eval(node.args[0])
+@pytest.fixture(scope="module")
+def legacy():
+    return json.loads(LEGACY_FIXTURE.read_text(encoding="utf-8"))
 
 
 # ==================== 枚举契约 ====================
@@ -110,16 +93,16 @@ def rules():
     return loaded
 
 
-def test_topic_keywords_match_legacy_exactly(rules):
-    legacy = ast.literal_eval(_legacy_value("TOPIC_KEYWORDS"))
+def test_topic_keywords_match_legacy_exactly(rules, legacy):
     # 旧代码里 "入党" 重复出现，外置时去重；语义等价，故比集合
-    assert set(rules.topic_keywords) == set(legacy)
-    assert len(rules.topic_keywords) == len(set(legacy)), "外置后不应有重复词"
+    assert set(rules.topic_keywords) == set(legacy["topic_keywords"])
+    assert len(rules.topic_keywords) == len(set(legacy["topic_keywords"])), (
+        "外置后不应有重复词"
+    )
 
 
-def test_vague_words_match_legacy_exactly(rules):
-    legacy = ast.literal_eval(_legacy_value("VAGUE_WORDS"))
-    assert set(rules.vague_words) == set(legacy)
+def test_vague_words_match_legacy_exactly(rules, legacy):
+    assert set(rules.vague_words) == set(legacy["vague_words"])
     assert set(rules.vague_words).issubset(set(rules.topic_keywords)), (
         "宽泛词本身就是主题词，必须是主题词子集"
     )
@@ -135,20 +118,12 @@ def test_vague_words_match_legacy_exactly(rules):
         ("INTENT_CONNECTORS", "connector"),
     ],
 )
-def test_regex_patterns_match_legacy(rules, legacy_attr, rule_attr):
-    assert getattr(rules, rule_attr).pattern == _legacy_pattern(legacy_attr)
+def test_regex_patterns_match_legacy(rules, legacy, legacy_attr, rule_attr):
+    assert getattr(rules, rule_attr).pattern == legacy["patterns"][legacy_attr]
 
 
-def test_reference_words_match_legacy(rules):
-    tree = ast.parse(LEGACY_QP.read_text(encoding="utf-8"))
-    found = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "reference_words" for t in node.targets
-        ):
-            found = ast.literal_eval(node.value)
-    assert found is not None
-    assert rules.reference_words == frozenset(found)
+def test_reference_words_match_legacy(rules, legacy):
+    assert rules.reference_words == frozenset(legacy["reference_words"])
 
 
 def test_suggested_approaches_keep_first_match_semantics(rules):

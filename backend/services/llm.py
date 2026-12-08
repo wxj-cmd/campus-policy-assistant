@@ -208,6 +208,17 @@ def _to_langchain_messages(messages: List[Dict]):
     return result
 
 
+# 生成中断标记：大模型调用失败时把错误写进回答流，让用户明确知道"这段不是答案"。
+# app.py 据此把 trace 标成 error + FALLBACK——否则一次失败会被记成"正常回答且无
+# 任何异常标签"，管理端看起来一切正常，这正是"回答不精准却查不出原因"的典型。
+GENERATION_INTERRUPTED_MARK = "[生成中断"
+
+
+def generation_interrupted(text: str) -> bool:
+    """判断回答文本是否包含生成中断标记。"""
+    return GENERATION_INTERRUPTED_MARK in (text or "")
+
+
 class LLMService:
     def __init__(self):
         self.provider = LLM_PROVIDER
@@ -333,7 +344,7 @@ class LLMService:
                 yield remaining
         except Exception as e:
             logger.error(f"LLM stream error: {e}")
-            yield f"\n\n[生成中断: {str(e)[:100]}]"
+            yield f"\n\n{GENERATION_INTERRUPTED_MARK}: {str(e)[:100]}]"
 
 
 llm = LLMService()

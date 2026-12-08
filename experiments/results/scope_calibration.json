@@ -1,0 +1,799 @@
+{
+  "generated_at": "2026-12-08T14:48:40",
+  "in_scope": [
+    {
+      "id": "Q01",
+      "question": "大二了还能申请换个专业吗？",
+      "role": "student",
+      "score": 0.6713
+    },
+    {
+      "id": "Q02",
+      "question": "转专业时学院同意转出的人数有限制吗？",
+      "role": "student",
+      "score": 0.7016
+    },
+    {
+      "id": "Q03",
+      "question": "新生因故不能按期入学，请假最长多久？",
+      "role": "student",
+      "score": 0.7336
+    },
+    {
+      "id": "Q04",
+      "question": "入学后学校在多长时间内组织入学资格复查？",
+      "role": "student",
+      "score": 0.7268
+    },
+    {
+      "id": "Q05",
+      "question": "学士学位评定委员会主席由谁担任？",
+      "role": "student",
+      "score": 0.6408
+    },
+    {
+      "id": "Q06",
+      "question": "课程考核应遵循哪些原则？",
+      "role": "student",
+      "score": 0.7217
+    },
+    {
+      "id": "Q07",
+      "question": "学校所称教材包括哪些内容？",
+      "role": "student",
+      "score": 0.6215
+    },
+    {
+      "id": "Q08",
+      "question": "本科毕业论文管理办法适用于哪些学生？",
+      "role": "student",
+      "score": 0.6895
+    },
+    {
+      "id": "Q09",
+      "question": "学生表彰奖励主要依据什么？",
+      "role": "student",
+      "score": 0.7207
+    },
+    {
+      "id": "Q10",
+      "question": "大创项目遵循什么原则？",
+      "role": "student",
+      "score": 0.5786
+    },
+    {
+      "id": "Q11",
+      "question": "实验课可以免修吗？",
+      "role": "teacher",
+      "score": 0.6302
+    },
+    {
+      "id": "Q12",
+      "question": "实验教学实行几级管理模式？",
+      "role": "teacher",
+      "score": 0.6826
+    },
+    {
+      "id": "Q13",
+      "question": "教学事故分为几个等级？",
+      "role": "teacher",
+      "score": 0.7277
+    },
+    {
+      "id": "Q14",
+      "question": "学生综合素质测评成绩中智育占多少分？",
+      "role": "student",
+      "score": 0.7041
+    },
+    {
+      "id": "Q15",
+      "question": "学生个人综合素质测评包括哪五个方面？",
+      "role": "student",
+      "score": 0.7285
+    },
+    {
+      "id": "Q16",
+      "question": "食堂食品安全实行什么负责制？",
+      "role": "student",
+      "score": 0.7269
+    },
+    {
+      "id": "Q17",
+      "question": "发展党员工作的总要求是什么？",
+      "role": "student",
+      "score": 0.7124
+    },
+    {
+      "id": "Q18",
+      "question": "本科生可以申请几个辅修专业？",
+      "role": "student",
+      "score": 0.7202
+    },
+    {
+      "id": "Q19",
+      "question": "辅修专业课程学分总量一般是多少？",
+      "role": "student",
+      "score": 0.7266
+    },
+    {
+      "id": "Q20",
+      "question": "通识选修课程一般按几个学分设置？",
+      "role": "student",
+      "score": 0.7048
+    },
+    {
+      "id": "Q21",
+      "question": "转专业工作每年开展几次？学籍管理中新生请假最长多久？",
+      "role": "student",
+      "score": 0.6759
+    },
+    {
+      "id": "Q22",
+      "question": "实验教学实行几级管理？教学事故分为几个等级？",
+      "role": "teacher",
+      "score": 0.7039
+    }
+  ],
+  "out_of_scope": [
+    {
+      "question": "今天攀枝花的天气怎么样",
+      "score": 0.5424,
+      "out_of_scope": true,
+      "confidence": 0.338,
+      "reason": "语义 top-1=0.542 低于阈值 0.59 （差 0.048），且未命中任何业务主题词；命中校外商聊词（天气）"
+    },
+    {
+      "question": "学校附近有什么好吃的",
+      "score": 0.5202,
+      "out_of_scope": true,
+      "confidence": 0.349,
+      "reason": "语义 top-1=0.520 低于阈值 0.59 （差 0.070），且未命中任何业务主题词"
+    },
+    {
+      "question": "怎么用excel做数据透视表",
+      "score": 0.4748,
+      "out_of_scope": true,
+      "confidence": 0.576,
+      "reason": "语义 top-1=0.475 低于阈值 0.59 （差 0.115），且未命中任何业务主题词"
+    },
+    {
+      "question": "1加1等于几",
+      "score": 0.4709,
+      "out_of_scope": true,
+      "confidence": 0.595,
+      "reason": "语义 top-1=0.471 低于阈值 0.59 （差 0.119），且未命中任何业务主题词"
+    },
+    {
+      "question": "明天是几月几号",
+      "score": 0.4592,
+      "out_of_scope": true,
+      "confidence": 0.654,
+      "reason": "语义 top-1=0.459 低于阈值 0.59 （差 0.131），且未命中任何业务主题词"
+    },
+    {
+      "question": "帮我写一段Python代码",
+      "score": 0.4567,
+      "out_of_scope": true,
+      "confidence": 0.666,
+      "reason": "语义 top-1=0.457 低于阈值 0.59 （差 0.133），且未命中任何业务主题词"
+    },
+    {
+      "question": "附近有酒店推荐吗",
+      "score": 0.4567,
+      "out_of_scope": true,
+      "confidence": 0.766,
+      "reason": "语义 top-1=0.457 低于阈值 0.59 （差 0.133），且未命中任何业务主题词；命中校外商聊词（酒店）"
+    },
+    {
+      "question": "你能讲个笑话吗",
+      "score": 0.4472,
+      "out_of_scope": true,
+      "confidence": 0.814,
+      "reason": "语义 top-1=0.447 低于阈值 0.59 （差 0.143），且未命中任何业务主题词；命中校外商聊词（笑话）"
+    },
+    {
+      "question": "股票明天会涨吗",
+      "score": 0.4322,
+      "out_of_scope": true,
+      "confidence": 0.889,
+      "reason": "语义 top-1=0.432 低于阈值 0.59 （差 0.158），且未命中任何业务主题词；命中校外商聊词（股票）"
+    },
+    {
+      "question": "你怎么看昨晚的足球比赛",
+      "score": 0.4246,
+      "out_of_scope": true,
+      "confidence": 0.927,
+      "reason": "语义 top-1=0.425 低于阈值 0.59 （差 0.165），且未命中任何业务主题词；命中校外商聊词（足球）"
+    },
+    {
+      "question": "推荐几部好看的电影",
+      "score": 0.4058,
+      "out_of_scope": true,
+      "confidence": 0.99,
+      "reason": "语义 top-1=0.406 低于阈值 0.59 （差 0.184），且未命中任何业务主题词；命中校外商聊词（电影）"
+    },
+    {
+      "question": "中国的首都是哪里",
+      "score": 0.3847,
+      "out_of_scope": true,
+      "confidence": 0.99,
+      "reason": "语义 top-1=0.385 低于阈值 0.59 （差 0.205），且未命中任何业务主题词"
+    },
+    {
+      "question": "帮我翻译一下这段话",
+      "score": 0.3643,
+      "out_of_scope": true,
+      "confidence": 0.99,
+      "reason": "语义 top-1=0.364 低于阈值 0.59 （差 0.226），且未命中任何业务主题词；命中校外商聊词（翻译）"
+    },
+    {
+      "question": "你是谁开发的",
+      "score": 0.3469,
+      "out_of_scope": true,
+      "confidence": 0.99,
+      "reason": "语义 top-1=0.347 低于阈值 0.59 （差 0.243），且未命中任何业务主题词；命中校外商聊词（你是谁）"
+    }
+  ],
+  "summary": {
+    "in_scope_min": 0.5786,
+    "in_scope_median": 0.7048,
+    "out_scope_median": 0.4567,
+    "out_scope_max": 0.5424
+  },
+  "sweep": [
+    {
+      "threshold": 0.35,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 1,
+      "tpr": 0.0714,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.36,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 1,
+      "tpr": 0.0714,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.37,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 2,
+      "tpr": 0.1429,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.38,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 2,
+      "tpr": 0.1429,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.39,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 3,
+      "tpr": 0.2143,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 3,
+      "tpr": 0.2143,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.41,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 4,
+      "tpr": 0.2857,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.42,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 4,
+      "tpr": 0.2857,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.43,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 5,
+      "tpr": 0.3571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.44,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 6,
+      "tpr": 0.4286,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 7,
+      "tpr": 0.5,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.46,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 10,
+      "tpr": 0.7143,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.47,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 10,
+      "tpr": 0.7143,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.48,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 12,
+      "tpr": 0.8571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.49,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 12,
+      "tpr": 0.8571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 12,
+      "tpr": 0.8571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.51,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 12,
+      "tpr": 0.8571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.52,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 12,
+      "tpr": 0.8571,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.53,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 13,
+      "tpr": 0.9286,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.54,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 13,
+      "tpr": 0.9286,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.55,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.56,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.57,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.58,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.59,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.6,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.61,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.62,
+      "false_reject": 0,
+      "false_reject_ids": [],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.63,
+      "false_reject": 1,
+      "false_reject_ids": [
+        "Q07"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0455
+    },
+    {
+      "threshold": 0.64,
+      "false_reject": 2,
+      "false_reject_ids": [
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0909
+    },
+    {
+      "threshold": 0.65,
+      "false_reject": 2,
+      "false_reject_ids": [
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0909
+    },
+    {
+      "threshold": 0.66,
+      "false_reject": 2,
+      "false_reject_ids": [
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0909
+    },
+    {
+      "threshold": 0.67,
+      "false_reject": 2,
+      "false_reject_ids": [
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.0909
+    },
+    {
+      "threshold": 0.68,
+      "false_reject": 3,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.1364
+    },
+    {
+      "threshold": 0.69,
+      "false_reject": 3,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.1364
+    },
+    {
+      "threshold": 0.7,
+      "false_reject": 3,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.1364
+    },
+    {
+      "threshold": 0.71,
+      "false_reject": 3,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.1364
+    },
+    {
+      "threshold": 0.72,
+      "false_reject": 3,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q11"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.1364
+    },
+    {
+      "threshold": 0.73,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.74,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.75,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.76,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.77,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.78,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.79,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.8,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.81,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.82,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.83,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.84,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    },
+    {
+      "threshold": 0.85,
+      "false_reject": 7,
+      "false_reject_ids": [
+        "Q01",
+        "Q07",
+        "Q09",
+        "Q11",
+        "Q15",
+        "Q16",
+        "Q18"
+      ],
+      "caught": 14,
+      "tpr": 1.0,
+      "fpr": 0.3182
+    }
+  ],
+  "chosen_threshold": 0.59,
+  "chosen_metrics": {
+    "false_reject": 0,
+    "caught": 14,
+    "total_out_of_scope": 14,
+    "tpr": 1.0,
+    "fpr": 0.0
+  }
+}

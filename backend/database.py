@@ -160,6 +160,8 @@ def init_database():
             conversation_id INTEGER,
             question TEXT NOT NULL DEFAULT '',
             intent_type TEXT DEFAULT '',
+            intent_confidence REAL,
+            intent_reason TEXT DEFAULT '',
             channel TEXT DEFAULT '',
             route_reason TEXT DEFAULT '',
             is_simple INTEGER,
@@ -200,6 +202,8 @@ def init_database():
     _ensure_column(conn, "messages", "request_id", "TEXT")
     _ensure_column(conn, "audit_logs", "request_id", "TEXT")
     _ensure_column(conn, "query_traces", "outcome", "TEXT DEFAULT ''")
+    _ensure_column(conn, "query_traces", "intent_confidence", "REAL")
+    _ensure_column(conn, "query_traces", "intent_reason", "TEXT DEFAULT ''")
     c.execute("CREATE INDEX IF NOT EXISTS idx_msg_request ON messages(request_id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_logs_request ON audit_logs(request_id)")
 
@@ -622,7 +626,8 @@ def get_admin_overview() -> Dict:
 # 落库列顺序即 INSERT 列顺序，新增列只需在这里加一行（与 init_database 的建表语句同步）
 _TRACE_COLUMNS = (
     "request_id", "user_id", "username", "role", "conversation_id", "question",
-    "intent_type", "channel", "route_reason", "is_simple", "intents",
+    "intent_type", "intent_confidence", "intent_reason",
+    "channel", "route_reason", "is_simple", "intents",
     "retrieved_count", "sources", "top_semantic_score", "tool_actions",
     "graph_hits", "citation_valid", "citation_unknown", "anomaly_tags",
     "anomaly_reasons", "tool_errors", "fallback_reason", "status", "outcome",
