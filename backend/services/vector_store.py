@@ -6,7 +6,10 @@ import time
 import jieba
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
-from backend.config import VECTOR_DIR, TOP_K, NORMALIZE_VECTORS, MAX_PER_SOURCE
+from backend.config import (
+    VECTOR_DIR, TOP_K, NORMALIZE_VECTORS, MAX_PER_SOURCE,
+    RRF_K, SEMANTIC_FETCH_MULTIPLIER, HYBRID_FETCH_MULTIPLIER,
+)
 from backend.services.embedding import embedder
 
 
@@ -230,7 +233,7 @@ class VectorStore:
         query_vec = embedder.encode([query]).astype('float32')
         if NORMALIZE_VECTORS:
             faiss.normalize_L2(query_vec)
-        search_k = k * 5
+        search_k = k * SEMANTIC_FETCH_MULTIPLIER
 
         scores, indices = self.index.search(query_vec, search_k)
 
@@ -268,11 +271,11 @@ class VectorStore:
 
         for rank, (doc, score) in enumerate(semantic_results):
             doc_key = id(doc)
-            fused_scores[doc_key] = fused_scores.get(doc_key, 0) + semantic_weight / (rank + 60)
+            fused_scores[doc_key] = fused_scores.get(doc_key, 0) + semantic_weight / (rank + RRF_K)
 
         for rank, (doc, score) in enumerate(bm25_results):
             doc_key = id(doc)
-            fused_scores[doc_key] = fused_scores.get(doc_key, 0) + bm25_weight / (rank + 60)
+            fused_scores[doc_key] = fused_scores.get(doc_key, 0) + bm25_weight / (rank + RRF_K)
 
         doc_map = {id(doc): doc for doc, _ in semantic_results + bm25_results}
 
@@ -286,19 +289,36 @@ class VectorStore:
         return results
 
     def search(self, query: str, k: int = TOP_K, role: str = "student") -> List[Tuple[Dict, float]]:
+        """返回检索结果，保持原有契约（既有调用方无需改动）。"""
+        return self.search_with_meta(query, k, role)[0]
+
+    def search_with_meta(self, query: str, k: int = TOP_K,
+                         role: str = "student") -> Tuple[List[Tuple[Dict, float]], Dict]:
+        """检索并附带观测信息，供链路追踪判断「相关性是否过低」。
+
+        观测信息（语义 top-1 相似度、两路召回命中数、是否融合）必须和结果一起缓存，
+        否则缓存命中时 trace 会缺字段，异常标签判定会退化。
+
+        注意：``semantic_top`` 是**余弦相似度**（归一化后的内积，0~1），不是 RRF 融合分
+        ——后者量级只有 权重/RRF_K ≈ 0.0x，拿它和阈值比较会永远判为低相关。
+        """
         cache_key = f"{query}_{role}_{k}"
         cached = self.cache.get(cache_key)
         if cached:
             return cached
 
         if self.index is None or len(self.documents) == 0:
-            return []
+            return [], {
+                "semantic_top": None, "semantic_hits": 0, "bm25_hits": 0,
+                "fused": False, "empty_index": True,
+            }
 
         # 召回过量候选，再按来源去重，保证文件多样性
-        fetch_k = k * 3
+        fetch_k = k * HYBRID_FETCH_MULTIPLIER
         semantic_results = self._semantic_search(query, fetch_k, role)
         bm25_results = self._bm25_search(query, fetch_k, role)
 
+        fused = bool(semantic_results and bm25_results)
         if not semantic_results:
             raw_results = bm25_results
         elif not bm25_results:
@@ -309,9 +329,16 @@ class VectorStore:
         # 来源多样化：每个文件最多取 MAX_PER_SOURCE 条，剩余按分数补足
         results = self._diversify_sources(raw_results, k, max_per_source=MAX_PER_SOURCE)
 
-        self.cache.set(cache_key, results)
-
-        return results
+        meta = {
+            "semantic_top": float(semantic_results[0][1]) if semantic_results else None,
+            "semantic_hits": len(semantic_results),
+            "bm25_hits": len(bm25_results),
+            "fused": fused,
+            "empty_index": False,
+        }
+        payload = (results, meta)
+        self.cache.set(cache_key, payload)
+        return payload
 
     def _diversify_sources(self, results, k, max_per_source=2):
         """确保搜索结果中每个来源文件最多出现 max_per_source 次"""

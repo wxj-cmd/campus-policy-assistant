@@ -42,6 +42,18 @@ def db_connection():
         raise
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    """给已存在的表补列（向后兼容迁移）。
+
+    SQLite 不支持 ADD COLUMN IF NOT EXISTS，只能先查 PRAGMA。新列一律可空，
+    旧数据保持 NULL，不做回填——回填没有语义（旧请求本来就没有 requestId）。
+    """
+    existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+    if column not in existing:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        print(f"[MIGRATE] {table}.{column} 已添加")
+
+
 def init_database():
     """初始化数据库表结构与索引"""
     conn = get_db()
@@ -137,6 +149,40 @@ def init_database():
         )
     ''')
 
+    # 问答链路追踪（一次提问一条记录，用于定位幻觉/误路由/无上下文）
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS query_traces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            request_id TEXT NOT NULL,
+            user_id INTEGER REFERENCES users(id),
+            username TEXT DEFAULT '',
+            role TEXT DEFAULT '',
+            conversation_id INTEGER,
+            question TEXT NOT NULL DEFAULT '',
+            intent_type TEXT DEFAULT '',
+            channel TEXT DEFAULT '',
+            route_reason TEXT DEFAULT '',
+            is_simple INTEGER,
+            intents TEXT DEFAULT '[]',
+            retrieved_count INTEGER DEFAULT 0,
+            sources TEXT DEFAULT '[]',
+            top_semantic_score REAL,
+            tool_actions TEXT DEFAULT '[]',
+            graph_hits TEXT DEFAULT '[]',
+            citation_valid TEXT DEFAULT '[]',
+            citation_unknown TEXT DEFAULT '[]',
+            anomaly_tags TEXT DEFAULT '[]',
+            anomaly_reasons TEXT DEFAULT '[]',
+            tool_errors TEXT DEFAULT '[]',
+            fallback_reason TEXT DEFAULT '',
+            status TEXT DEFAULT 'started',
+            outcome TEXT DEFAULT '',
+            error TEXT DEFAULT '',
+            latency_ms INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
     # 性能索引（IF NOT EXISTS 语法 SQLite 3.27+ 支持）
     c.execute("CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)")
@@ -145,6 +191,17 @@ def init_database():
     c.execute("CREATE INDEX IF NOT EXISTS idx_logs_action ON audit_logs(action)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_logs_created ON audit_logs(created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_attempts_ip ON login_attempts(ip_address, created_at)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_traces_request ON query_traces(request_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_traces_created ON query_traces(created_at)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_traces_user ON query_traces(user_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_traces_channel ON query_traces(channel)")
+
+    # 向后兼容迁移：消息与审计日志关联 requestId，旧数据为 NULL
+    _ensure_column(conn, "messages", "request_id", "TEXT")
+    _ensure_column(conn, "audit_logs", "request_id", "TEXT")
+    _ensure_column(conn, "query_traces", "outcome", "TEXT DEFAULT ''")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_msg_request ON messages(request_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_logs_request ON audit_logs(request_id)")
 
     conn.commit()
     print("[OK] 数据库初始化完成")
@@ -316,19 +373,44 @@ def delete_conversation(conv_id: int) -> bool:
 
 # ==================== 消息操作 ====================
 
-def add_message(conversation_id: int, role: str, content: str,
-                sources: list = None, tokens_used: int = 0) -> Optional[Dict]:
-    """添加消息"""
-    conn = get_db()
-    c = conn.cursor()
-    c.execute(
-        "INSERT INTO messages (conversation_id, role, content, sources, tokens_used) VALUES (?, ?, ?, ?, ?)",
-        (conversation_id, role, content, json.dumps(sources or []), tokens_used)
+def _resolve_request_id(explicit: Optional[str]) -> str:
+    """显式传入优先；否则取当前请求上下文，让后台操作也能自动关联。
+
+    局部 import 避免 database ↔ tracing 的模块级循环依赖（tracing 不反向依赖数据库）。
+    """
+    if explicit:
+        return explicit
+    try:
+        from backend.services.tracing import get_request_id
+
+        rid = get_request_id()
+        return "" if rid == "-" else rid
+    except Exception:
+        return ""
+
+
+def _insert_message(conn: sqlite3.Connection, conversation_id: int, role: str,
+                    content: str, sources: list = None, tokens_used: int = 0,
+                    request_id: str = "") -> int:
+    cursor = conn.execute(
+        """INSERT INTO messages (conversation_id, role, content, sources, tokens_used, request_id)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (conversation_id, role, content,
+         json.dumps(sources or [], ensure_ascii=False), tokens_used,
+         request_id or None),
     )
+    return cursor.lastrowid
+
+
+def add_message(conversation_id: int, role: str, content: str,
+                sources: list = None, tokens_used: int = 0,
+                request_id: Optional[str] = None) -> Optional[Dict]:
+    """添加消息（request_id 可空，旧调用方无需改动）"""
+    conn = get_db()
+    msg_id = _insert_message(conn, conversation_id, role, content, sources,
+                             tokens_used, _resolve_request_id(request_id))
     conn.commit()
-    msg_id = c.lastrowid
-    c.execute("SELECT * FROM messages WHERE id = ?", (msg_id,))
-    row = c.fetchone()
+    row = conn.execute("SELECT * FROM messages WHERE id = ?", (msg_id,)).fetchone()
     return dict(row) if row else None
 
 
@@ -355,16 +437,24 @@ def get_conversation_messages(conversation_id: int) -> List[Dict]:
 
 # ==================== 审计日志 ====================
 
-def add_audit_log(user_id: int, username: str, action: str,
-                  detail: dict = None, ip_address: str = ""):
-    """添加审计日志"""
-    conn = get_db()
+def _insert_audit(conn: sqlite3.Connection, user_id: int, username: str, action: str,
+                  detail: dict = None, ip_address: str = "", request_id: str = "") -> None:
     conn.execute(
-        "INSERT INTO audit_logs (user_id, username, action, detail, ip_address) VALUES (?, ?, ?, ?, ?)",
-        (user_id, username, action, json.dumps(detail or {}), ip_address)
+        """INSERT INTO audit_logs (user_id, username, action, detail, ip_address, request_id)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (user_id, username, action, json.dumps(detail or {}, ensure_ascii=False),
+         ip_address, request_id or None),
     )
+
+
+def add_audit_log(user_id: int, username: str, action: str,
+                  detail: dict = None, ip_address: str = "",
+                  request_id: Optional[str] = None):
+    """添加审计日志（request_id 可空，旧调用方无需改动）"""
+    conn = get_db()
+    _insert_audit(conn, user_id, username, action, detail, ip_address,
+                  _resolve_request_id(request_id))
     conn.commit()
-    # connection reused from pool
 
 
 def get_audit_logs(page: int = 1, page_size: int = 20,
@@ -525,3 +615,187 @@ def get_admin_overview() -> Dict:
         "todayChats": today_chats,
         "roleDistribution": [dict(r) for r in roles],
     }
+
+
+# ==================== 链路追踪 ====================
+
+# 落库列顺序即 INSERT 列顺序，新增列只需在这里加一行（与 init_database 的建表语句同步）
+_TRACE_COLUMNS = (
+    "request_id", "user_id", "username", "role", "conversation_id", "question",
+    "intent_type", "channel", "route_reason", "is_simple", "intents",
+    "retrieved_count", "sources", "top_semantic_score", "tool_actions",
+    "graph_hits", "citation_valid", "citation_unknown", "anomaly_tags",
+    "anomaly_reasons", "tool_errors", "fallback_reason", "status", "outcome",
+    "error", "latency_ms",
+)
+
+_TRACE_JSON_FIELDS = (
+    "intents", "sources", "tool_actions", "graph_hits", "citation_valid",
+    "citation_unknown", "anomaly_tags", "anomaly_reasons", "tool_errors",
+)
+
+
+def _insert_trace(conn: sqlite3.Connection, trace: Dict) -> int:
+    payload = []
+    for column in _TRACE_COLUMNS:
+        value = trace.get(column)
+        if column in _TRACE_JSON_FIELDS:
+            value = json.dumps(value if value is not None else [], ensure_ascii=False)
+        payload.append(value)
+    placeholders = ", ".join("?" for _ in _TRACE_COLUMNS)
+    cursor = conn.execute(
+        f"INSERT INTO query_traces ({', '.join(_TRACE_COLUMNS)}) VALUES ({placeholders})",
+        payload,
+    )
+    return cursor.lastrowid
+
+
+def _decode_trace_row(row: sqlite3.Row) -> Dict:
+    data = dict(row)
+    for field in _TRACE_JSON_FIELDS:
+        if field in data:
+            try:
+                data[field] = json.loads(data[field]) if data[field] else []
+            except (json.JSONDecodeError, TypeError):
+                data[field] = []
+    if data.get("is_simple") is not None:
+        data["is_simple"] = bool(data["is_simple"])
+    # 不单独存列：是否用过工具由动作列表推导，避免两处状态不一致
+    data["tool_used"] = bool(data.get("tool_actions"))
+    return data
+
+
+def add_query_trace(trace: Dict) -> Optional[int]:
+    """单独写入一条 trace（缓存命中、生成失败等不走 finalize 的场景）。"""
+    try:
+        with db_connection() as conn:
+            return _insert_trace(conn, trace)
+    except Exception as exc:  # 追踪失败不能影响用户拿到答案
+        print(f"[WARN] trace 写入失败 requestId={trace.get('request_id')}: {exc}")
+        return None
+
+
+def finalize_turn(*, conversation_id: int, assistant_content: str, sources: list,
+                  trace: Dict, user_id: Optional[int] = None, username: str = "",
+                  audit_action: Optional[str] = None, audit_detail: dict = None,
+                  ip_address: str = "", new_title: Optional[str] = None) -> Optional[int]:
+    """在同一事务内收尾一次问答：助手消息 + 审计日志 + 链路追踪 + 会话标题。
+
+    为什么必须同事务：原先这四步是四次独立提交，任一步失败就会出现「消息存了但
+    审计没存」「trace 有记录但没有对应消息」，事后无法还原这次问答发生了什么。
+
+    ⚠️ 不要把 LLM 调用（如 maybe_summarize）放进本事务——会长时间持有写锁。
+    """
+    with db_connection() as conn:
+        request_id = (trace or {}).get("request_id") or ""
+        _insert_message(conn, conversation_id, "assistant", assistant_content,
+                        sources, 0, request_id)
+        if audit_action:
+            _insert_audit(conn, user_id, username, audit_action, audit_detail,
+                          ip_address, request_id)
+        if new_title:
+            conn.execute(
+                "UPDATE conversations SET title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (new_title, conversation_id),
+            )
+        if trace:
+            return _insert_trace(conn, trace)
+    return None
+
+
+def list_query_traces(page: int = 1, page_size: int = 20,
+                      anomaly_tag: str = None, channel: str = None,
+                      username: str = None, request_id: str = None,
+                      status: str = None, since: str = None) -> Dict:
+    """管理端 trace 列表。
+
+    anomaly_tags 存的是 JSON 数组文本，用 LIKE '%"tag"%' 精确匹配数组元素，
+    避免 ``misroute`` 误匹配 ``misroute_x``。数据量级（万级）下够用；
+    若将来需要多标签组合查询，再拆 trace_anomalies 关联表。
+    """
+    conn = get_db()
+    conditions, params = [], []
+    if anomaly_tag:
+        conditions.append("anomaly_tags LIKE ?")
+        params.append(f'%"{anomaly_tag}"%')
+    if channel:
+        conditions.append("channel = ?")
+        params.append(channel)
+    if username:
+        conditions.append("username LIKE ?")
+        params.append(f"%{username}%")
+    if request_id:
+        conditions.append("request_id = ?")
+        params.append(request_id)
+    if status:
+        conditions.append("status = ?")
+        params.append(status)
+    if since:
+        conditions.append("created_at >= ?")
+        params.append(since)
+
+    where = "WHERE " + " AND ".join(conditions) if conditions else ""
+    total = conn.execute(f"SELECT COUNT(*) FROM query_traces {where}", params).fetchone()[0]
+    rows = conn.execute(
+        f"""SELECT * FROM query_traces {where}
+            ORDER BY id DESC LIMIT ? OFFSET ?""",
+        params + [page_size, (page - 1) * page_size],
+    ).fetchall()
+
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "items": [_decode_trace_row(r) for r in rows],
+    }
+
+
+def get_query_trace(request_id: str) -> Optional[Dict]:
+    """按 requestId 取完整链路：trace + 本次请求的消息 + 审计日志。"""
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM query_traces WHERE request_id = ? ORDER BY id DESC LIMIT 1",
+        (request_id,),
+    ).fetchone()
+    if not row:
+        return None
+
+    messages = [
+        dict(r) for r in conn.execute(
+            """SELECT id, role, content, created_at, request_id FROM messages
+               WHERE request_id = ? ORDER BY id ASC""",
+            (request_id,),
+        ).fetchall()
+    ]
+    audits = []
+    for r in conn.execute(
+        """SELECT id, username, action, detail, ip_address, created_at FROM audit_logs
+           WHERE request_id = ? ORDER BY id ASC""",
+        (request_id,),
+    ).fetchall():
+        item = dict(r)
+        try:
+            item["detail"] = json.loads(item["detail"]) if item["detail"] else {}
+        except (json.JSONDecodeError, TypeError):
+            item["detail"] = {}
+        audits.append(item)
+
+    return {"trace": _decode_trace_row(row), "messages": messages, "audit_logs": audits}
+
+
+def count_anomaly_tags(days: int = 7) -> Dict[str, int]:
+    """统计近 N 天各异常标签出现次数，供后台概览展示。"""
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT anomaly_tags FROM query_traces WHERE created_at >= datetime('now', ?)",
+        (f"-{days} days",),
+    ).fetchall()
+    counts: Dict[str, int] = {}
+    for row in rows:
+        try:
+            tags = json.loads(row["anomaly_tags"] or "[]")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for tag in tags:
+            counts[tag] = counts.get(tag, 0) + 1
+    return counts

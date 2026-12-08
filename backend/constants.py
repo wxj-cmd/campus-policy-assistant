@@ -97,7 +97,7 @@ ANOMALY_TAG_LABELS: Dict[AnomalyTag, str] = {
 # 判定口径写在这里，管理端展示与文档"异常定位"部分可直接引用，避免口径漂移。
 ANOMALY_TAG_RULES: Dict[AnomalyTag, str] = {
     AnomalyTag.HALLUCINATED_CITATION: "引用校验结果中存在 unknown 文档（非知识库文件）",
-    AnomalyTag.NO_CONTEXT: "检索命中片段数为 0，回答无任何依据",
+    AnomalyTag.NO_CONTEXT: "检索 0 命中，返回「未找到相关文档」兜底话术（outcome=no_context）",
     AnomalyTag.LOW_RELEVANCE: "语义 top-1 相似度低于 LOW_RELEVANCE_SEMANTIC_SCORE",
     AnomalyTag.TOOL_FAILURE: "Agent 工具调用抛出异常或超时",
     AnomalyTag.FALLBACK: "发生降级：Agent→快速RAG、图谱增强→纯向量、大模型分析→规则兜底",

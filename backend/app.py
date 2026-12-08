@@ -39,25 +39,35 @@ from backend.services.sensitive_word import contains_sensitive, mask
 from backend.services.answer_cache import answer_cache
 from backend.services.citation import verify_citations, append_source_block
 from backend.services.memory import maybe_summarize, history_pairs
+from backend.services.tracing import (
+    RequestIdMiddleware, TraceBuilder, install_request_id_logging,
+    intent_type_from_processed, new_request_id, tracing_enabled,
+)
+from backend.constants import (
+    ANOMALY_TAG_LABELS, AnomalyTag, IntentType, RouteChannel, TraceStatus,
+)
 from backend.config import (
     APP_NAME, APP_VERSION, LOG_LEVEL, ALLOWED_ORIGINS,
     SENSITIVE_WORD_ENABLED, validate_config,
+    FAST_RAG_TOP_K, SUB_INTENT_TOP_K, CONVERSATION_TITLE_MAX_LEN,
 )
 
 from backend.database import (
     create_conversation, get_user_conversations, get_conversation,
     update_conversation_title, delete_conversation,
-    get_conversation_messages, add_message, add_audit_log,
+    get_conversation_messages, add_message, add_audit_log, finalize_turn,
     list_users, update_user_status, update_user_role,
     get_audit_logs, get_user_by_username, create_escalation,
     list_escalations, update_escalation_status, get_admin_overview,
+    add_query_trace, list_query_traces, get_query_trace, count_anomaly_tags,
 )
 
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
-    format="%(asctime)s %(levelname)s %(name)s | %(message)s",
+    format="%(asctime)s %(levelname)s [%(request_id)s] %(name)s | %(message)s",
 )
 logger = logging.getLogger(__name__)
+install_request_id_logging()
 
 # ==================== 初始化 ====================
 init_database()
@@ -72,6 +82,10 @@ async def lifespan(_app):
 
 
 app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
+
+# 链路追踪中间件：生成/透传 requestId，回显到响应头。放在 CORS 之后添加，
+# 使其成为最外层（Starlette 后添加者先执行），保证异常响应也带 X-Request-ID。
+app.add_middleware(RequestIdMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -266,17 +280,42 @@ async def delete_conversation_api(conv_id: int, user: dict = Depends(get_current
 
 # ==================== 问答接口 ====================
 
+def _make_title(question: str) -> str:
+    limit = CONVERSATION_TITLE_MAX_LEN
+    return question[:limit] + ("..." if len(question) > limit else "")
+
+
+def _pending_title(conv: Optional[dict], question: str) -> Optional[str]:
+    """会话仍是默认标题时返回新标题；随收尾事务一起提交，少一次独立写库。"""
+    if conv and conv.get("title") == "新对话":
+        return _make_title(question)
+    return None
+
+
+def _trace_row(trace: TraceBuilder, status: TraceStatus = TraceStatus.COMPLETED):
+    """生成待落库的 trace 行；追踪关闭时返回 None（业务写入不受影响）。"""
+    row = trace.finish(status)
+    return row if tracing_enabled() else None
+
+
 @app.post("/api/chat")
 async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request: Request = None):
-    """发送消息并获取回答（支持智能查询处理）"""
+    """发送消息并获取回答（支持智能查询处理）。
+
+    trace 生命周期：入口创建 → 各分支填充 → 收尾时与助手消息、审计日志同事务落库。
+    requestId 必须显式传进流式生成器：生成器在响应开始后才执行，contextvar 未必还在。
+    """
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="问题不能为空")
+
+    request_id = getattr(getattr(request, "state", None), "request_id", "") or new_request_id()
+    ip = get_client_ip(request) if request else ""
+    role = user.get("role", "student")
 
     # 如果没有指定对话，创建一个新的
     conversation_id = req.conversation_id
     if not conversation_id:
-        title = req.question[:30] + ("..." if len(req.question) > 30 else "")
-        conv = create_conversation(user["id"], title)
+        conv = create_conversation(user["id"], _make_title(req.question))
         conversation_id = conv["id"]
     else:
         conv = get_conversation(conversation_id)
@@ -285,57 +324,70 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
         if conv["user_id"] != user["id"]:
             raise HTTPException(status_code=403, detail="无权在该对话中提问")
 
+    trace = TraceBuilder(
+        request_id=request_id,
+        question=req.question,
+        user_id=user["id"],
+        username=user["username"],
+        role=role,
+        conversation_id=conversation_id,
+    )
+
     # ===== 敏感词检测：先拦截，再决定是否落库，避免原文入库 =====
     if SENSITIVE_WORD_ENABLED:
         hit, blocked_word = contains_sensitive(req.question)
         if hit:
             refuse_answer = "抱歉，您的问题涉及敏感内容，系统已拦截。请规范提问后重试。"
-            add_message(conversation_id, "user", "[已拦截的敏感提问]")
-            add_message(conversation_id, "assistant", refuse_answer)
+            add_message(conversation_id, "user", "[已拦截的敏感提问]", request_id=request_id)
+            add_message(conversation_id, "assistant", refuse_answer, request_id=request_id)
             async def refuse_response():
                 yield refuse_answer
-            ip = get_client_ip(request) if request else ""
             add_audit_log(user["id"], user["username"], "chat_blocked",
                           {"conversation_id": conversation_id,
                            "question": mask(req.question)[:100],
-                           "blocked_word": blocked_word}, ip)
-            if conv and conv["title"] == "新对话":
-                update_conversation_title(conversation_id,
-                    req.question[:30] + ("..." if len(req.question) > 30 else ""))
+                           "blocked_word": blocked_word}, ip, request_id=request_id)
+            trace.route_reason = "sensitive_blocked"
+            trace.outcome = "refuse"
+            add_query_trace(_trace_row(trace))
+            new_title = _pending_title(conv, req.question)
+            if new_title:
+                update_conversation_title(conversation_id, new_title)
             return StreamingResponse(refuse_response(), media_type="text/plain")
 
     # ===== 回答缓存检查：相同问题短期内直接返回已有回答，跳过检索与推理 =====
     cached_answer = answer_cache.get(user["id"], req.question)
     if cached_answer:
-        add_message(conversation_id, "user", req.question)
-        add_message(conversation_id, "assistant", cached_answer)
+        add_message(conversation_id, "user", req.question, request_id=request_id)
+        add_message(conversation_id, "assistant", cached_answer, request_id=request_id)
 
         async def cached_response():
             yield cached_answer
 
-        ip = get_client_ip(request) if request else ""
         add_audit_log(user["id"], user["username"], "chat",
                       {"conversation_id": conversation_id,
                        "question": req.question[:100],
-                       "cached": True}, ip)
+                       "cached": True}, ip, request_id=request_id)
 
-        if conv and conv["title"] == "新对话":
-            update_conversation_title(conversation_id,
-                                      req.question[:30] + ("..." if len(req.question) > 30 else ""))
+        trace.set_route(RouteChannel.FAST_RAG, "answer_cache_hit")
+        trace.outcome = "answer"
+        add_query_trace(_trace_row(trace))
+
+        new_title = _pending_title(conv, req.question)
+        if new_title:
+            update_conversation_title(conversation_id, new_title)
 
         return StreamingResponse(cached_response(), media_type="text/plain")
 
     # 正常提问落库
-    add_message(conversation_id, "user", req.question)
+    add_message(conversation_id, "user", req.question, request_id=request_id)
 
     # ===== 公共预处理 =====
-    role = user.get("role", "student")
     cleaned_query = query_processor.preprocessor.clean_noise(req.question)
 
     # 记录审计日志
-    ip = get_client_ip(request) if request else ""
     add_audit_log(user["id"], user["username"], "chat",
-                  {"conversation_id": conversation_id, "question": req.question[:100]}, ip)
+                  {"conversation_id": conversation_id, "question": req.question[:100]},
+                  ip, request_id=request_id)
 
     # 获取历史消息（提取最近 4 轮问答对）
     all_messages = get_conversation_messages(conversation_id)
@@ -344,26 +396,41 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
     # ===== 路由：简单问题/规则可拆多意图 → 快速RAG，其余复杂问题 → Agent =====
     route_decision = query_processor.route(cleaned_query)
     use_fast_rag = route_decision["use_fast_rag"]
+    is_simple = route_decision["is_simple"]
+    rule_intents = route_decision["rule_intents"]
     final_query = cleaned_query
     contexts = []
+    retrieval_meta: dict = {}
+
+    if use_fast_rag:
+        reason = "规则判定为简单问题" if is_simple else "规则拆出多个子意图，走分意图检索"
+        trace.set_route(RouteChannel.FAST_RAG, reason, is_simple, rule_intents)
+    else:
+        trace.set_route(RouteChannel.AGENT, "含对比/多步推理特征，交 Agent 工具链",
+                        is_simple, rule_intents, IntentType.COMPLEX.value)
 
     if use_fast_rag:
         # ========== 快速RAG通道（~80%请求，零额外LLM开销） ==========
-        results = vector_store.search(cleaned_query, k=10, role=role)
+        results, retrieval_meta = vector_store.search_with_meta(
+            cleaned_query, k=FAST_RAG_TOP_K, role=role
+        )
         contexts = [r[0] for r in results]
+        trace.set_retrieval(contexts, retrieval_meta)
 
         if not contexts:
             hint = "（当前身份：学生，仅可检索公开文档）" if role == "student" else ""
             no_kb_answer = f"抱歉，未找到与您问题相关的文档。{hint}" if role == "student" else "抱歉，未找到与您问题相关的文档。"
             async def no_knowledge():
                 yield no_kb_answer
-            add_message(conversation_id, "assistant", no_kb_answer)
+            add_message(conversation_id, "assistant", no_kb_answer, request_id=request_id)
             answer_cache.set(user["id"], req.question, no_kb_answer)
+            trace.outcome = "no_context"
+            add_query_trace(_trace_row(trace))
             return StreamingResponse(no_knowledge(), media_type="text/plain")
 
         # 智能查询处理（多意图拆分、模糊追问等）
         async def retrieve_for_intent(subject: str):
-            sub_results = vector_store.search(subject, k=5, role=role)
+            sub_results = vector_store.search(subject, k=SUB_INTENT_TOP_K, role=role)
             return [r[0] for r in sub_results]
 
         processed = await query_processor.process(
@@ -374,6 +441,7 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             llm_chat_func=llm.chat_with_messages,
             retrieve_func=retrieve_for_intent
         )
+        trace.intent_type = intent_type_from_processed(processed["type"])
 
         # RAG-追问
         if processed["type"] == "clarify":
@@ -389,8 +457,10 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
                     clarify_text += f"  - {p}\n"
             async def clarify_response():
                 yield clarify_text
-            add_message(conversation_id, "assistant", clarify_text)
+            add_message(conversation_id, "assistant", clarify_text, request_id=request_id)
             answer_cache.set(user["id"], req.question, clarify_text)
+            trace.outcome = "clarify"
+            add_query_trace(_trace_row(trace))
             return StreamingResponse(clarify_response(), media_type="text/plain")
 
         # RAG-多意图/多方案
@@ -399,24 +469,39 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             async def generate_processed():
                 full_answer = ""
                 sanitizer = StreamSanitizer()
-                async for token in llm.chat_with_messages(messages, stream=True):
-                    full_answer += token
-                    visible = sanitizer.feed(token)
-                    if visible:
-                        yield visible
-                tail = sanitizer.flush()
-                if tail:
-                    yield tail
+                try:
+                    async for token in llm.chat_with_messages(messages, stream=True):
+                        full_answer += token
+                        visible = sanitizer.feed(token)
+                        if visible:
+                            yield visible
+                    tail = sanitizer.flush()
+                    if tail:
+                        yield tail
+                except Exception as exc:
+                    logger.exception("多意图回答生成失败 requestId=%s", request_id)
+                    trace.error = f"{type(exc).__name__}: {exc}"[:500]
+                    trace.outcome = "error"
+                    add_query_trace(_trace_row(trace, TraceStatus.FAILED))
+                    raise
+
                 cleaned = append_source_block(mask(AnswerCleaner.clean(full_answer)), contexts)
                 citation = verify_citations(cleaned, contexts)
                 if citation["unknown"]:
-                    logger.warning("回答包含未验证引用: %s", citation["unknown"])
-                add_message(conversation_id, "assistant", cleaned,
-                            sources=[ctx["metadata"] for ctx in contexts])
+                    logger.warning("回答包含未验证引用 requestId=%s: %s",
+                                   request_id, citation["unknown"])
+                trace.set_citation(citation)
+                trace.outcome = "answer"
+                finalize_turn(
+                    conversation_id=conversation_id,
+                    assistant_content=cleaned,
+                    sources=[ctx["metadata"] for ctx in contexts],
+                    trace=_trace_row(trace),
+                    user_id=user["id"],
+                    username=user["username"],
+                    new_title=_pending_title(conv, req.question),
+                )
                 answer_cache.set(user["id"], req.question, cleaned)
-                if conv and conv["title"] == "新对话":
-                    update_conversation_title(conversation_id,
-                        req.question[:30] + ("..." if len(req.question) > 30 else ""))
             return StreamingResponse(generate_processed(), media_type="text/plain")
 
         final_query = processed.get("query", cleaned_query)
@@ -427,10 +512,20 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
         agent_result = await agent.run(
             cleaned_query, history, role, conversation_id=conversation_id
         )
+        trace.set_agent(agent_result)
+        trace.set_retrieval(agent_result.get("docs") or [], retrieval_meta)
 
         if agent_result["type"] == "clarify":
             clarify_text = "🤔 " + agent_result["question"]
-            add_message(conversation_id, "assistant", clarify_text)
+            finalize_turn(
+                conversation_id=conversation_id,
+                assistant_content=clarify_text,
+                sources=[],
+                trace=_trace_row(trace),
+                user_id=user["id"],
+                username=user["username"],
+            )
+            trace.outcome = "clarify"
             answer_cache.set(user["id"], req.question, clarify_text)
             async def agent_clarify():
                 yield clarify_text
@@ -444,9 +539,18 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
                 "这个问题需要人工老师进一步核实，已为您登记服务请求"
                 f"（工单号 #{ticket_id}）。请留意后续通知。"
             )
-            add_message(conversation_id, "assistant", escalate_text)
-            add_audit_log(user["id"], user["username"], "escalation",
-                          {"ticket_id": ticket_id, "reason": agent_result["reason"]}, ip)
+            trace.outcome = "escalate"
+            finalize_turn(
+                conversation_id=conversation_id,
+                assistant_content=escalate_text,
+                sources=[],
+                trace=_trace_row(trace),
+                user_id=user["id"],
+                username=user["username"],
+                audit_action="escalation",
+                audit_detail={"ticket_id": ticket_id, "reason": agent_result["reason"]},
+                ip_address=ip,
+            )
             async def agent_escalate():
                 yield escalate_text
             return StreamingResponse(agent_escalate(), media_type="text/plain")
@@ -456,38 +560,57 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
             no_kb_answer = "抱歉，未找到与您问题相关的文档。请尝试更换关键词或提供更多细节。"
             async def no_knowledge():
                 yield no_kb_answer
-            add_message(conversation_id, "assistant", no_kb_answer)
+            add_message(conversation_id, "assistant", no_kb_answer, request_id=request_id)
             answer_cache.set(user["id"], req.question, no_kb_answer)
+            trace.outcome = "no_context"
+            add_query_trace(_trace_row(trace))
             return StreamingResponse(no_knowledge(), media_type="text/plain")
 
     # ========== 直接生成（两个通道汇聚于此） ==========
     async def generate():
         full_answer = ""
         sanitizer = StreamSanitizer()
-        async for token in llm.chat(final_query, contexts, history):
-            full_answer += token
-            visible = sanitizer.feed(token)
-            if visible:
-                yield visible
-        tail = sanitizer.flush()
-        if tail:
-            yield tail
+        try:
+            async for token in llm.chat(final_query, contexts, history):
+                full_answer += token
+                visible = sanitizer.feed(token)
+                if visible:
+                    yield visible
+            tail = sanitizer.flush()
+            if tail:
+                yield tail
+        except Exception as exc:
+            # 生成中断也要留痕：这是"为什么没答出来"的唯一证据
+            logger.exception("回答生成失败 requestId=%s", request_id)
+            trace.error = f"{type(exc).__name__}: {exc}"[:500]
+            trace.outcome = "error"
+            add_query_trace(_trace_row(trace, TraceStatus.FAILED))
+            raise
 
         cleaned = mask(AnswerCleaner.clean(full_answer))
         cleaned = append_source_block(cleaned, contexts)
         citation = verify_citations(cleaned, contexts)
         if citation["unknown"]:
-            logger.warning("回答包含未在参考文档中出现的引用: %s", citation["unknown"])
-        add_message(conversation_id, "assistant", cleaned,
-                    sources=[ctx["metadata"] for ctx in contexts])
+            logger.warning("回答包含未在参考文档中出现的引用 requestId=%s: %s",
+                           request_id, citation["unknown"])
+        trace.set_citation(citation)
+        trace.outcome = "answer"
+        finalize_turn(
+            conversation_id=conversation_id,
+            assistant_content=cleaned,
+            sources=[ctx["metadata"] for ctx in contexts],
+            trace=_trace_row(trace),
+            user_id=user["id"],
+            username=user["username"],
+            audit_action="answer_generated",
+            audit_detail={"conversation_id": conversation_id,
+                          "citation_valid": citation["valid"],
+                          "sources": citation["known"]},
+            ip_address=ip,
+            new_title=_pending_title(conv, req.question),
+        )
         answer_cache.set(user["id"], req.question, cleaned)
-        add_audit_log(user["id"], user["username"], "answer_generated",
-                      {"conversation_id": conversation_id,
-                       "citation_valid": citation["valid"],
-                       "sources": citation["known"]}, ip)
-        if conv and conv["title"] == "新对话":
-            update_conversation_title(conversation_id,
-                req.question[:30] + ("..." if len(req.question) > 30 else ""))
+        # LLM 摘要调用放在事务之外：在事务里调模型会长时间持有 SQLite 写锁
         await maybe_summarize(conversation_id, llm)
 
     return StreamingResponse(generate(), media_type="text/plain")
@@ -702,12 +825,48 @@ async def admin_get_logs(
     return get_audit_logs(page, page_size, action, username)
 
 
+@app.get("/api/admin/traces")
+async def admin_list_traces(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    anomaly_tag: str = None,
+    channel: str = None,
+    status: str = None,
+    username: str = None,
+    request_id: str = None,
+    since: str = None,
+    admin: dict = Depends(require_admin)
+):
+    """问答链路追踪列表（按异常标签/通道/时间筛选）。
+
+    用途：把"答得不对"的记录筛出来，再点进单条看完整链路。前端不展示，
+    属于运维/演示用的内部接口。
+    """
+    if anomaly_tag and anomaly_tag not in {tag.value for tag in AnomalyTag}:
+        raise HTTPException(status_code=400, detail="无效的异常标签")
+    data = list_query_traces(page, page_size, anomaly_tag, channel, username,
+                             request_id, status, since)
+    data["tag_labels"] = {tag.value: ANOMALY_TAG_LABELS[tag] for tag in AnomalyTag}
+    return data
+
+
+@app.get("/api/admin/traces/{request_id}")
+async def admin_get_trace(request_id: str, admin: dict = Depends(require_admin)):
+    """单条问答的完整链路：trace + 本次请求的消息 + 审计日志。"""
+    data = get_query_trace(request_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="未找到该 requestId 的追踪记录")
+    data["tag_labels"] = {tag.value: ANOMALY_TAG_LABELS[tag] for tag in AnomalyTag}
+    return data
+
+
 @app.get("/api/admin/overview")
 async def admin_overview(admin: dict = Depends(require_admin)):
     """后台数据概览"""
     data = get_admin_overview()
     data["documents"] = len(vector_store.documents)
     data["pendingEscalations"] = list_escalations(page=1, page_size=1, status="open")["total"]
+    data["anomalies"] = count_anomaly_tags(days=7)
     return data
 
 

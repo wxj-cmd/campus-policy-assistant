@@ -43,6 +43,9 @@ class PolicyAgent:
                   conversation_id: int = None) -> Dict:
         state: Dict = {}
         tools = build_tools(role, state)
+        # 工具异常与链路降级要能被上层追踪到（否则 trace 无法打 TOOL_FAILURE/FALLBACK）
+        tool_errors: List[str] = state.setdefault("tool_errors", [])
+        fallback_reason = ""
 
         memory = build_memory_context(conversation_id) if conversation_id else ""
         history_text = "\n".join(
@@ -82,6 +85,7 @@ class PolicyAgent:
                         except Exception as exc:
                             logger.warning("[Agent] 工具 %s 执行失败: %s", name, exc)
                             result = f"工具执行失败：{exc}"
+                            tool_errors.append(f"{name}: {type(exc).__name__}")
                     messages.append(ToolMessage(content=str(result), tool_call_id=call.get("id", "")))
                     if name in TERMINAL_TOOLS:
                         terminal = name
@@ -102,15 +106,21 @@ class PolicyAgent:
                     break
         except Exception as exc:
             logger.error("[Agent] function calling 不可用或执行异常，降级为直接检索: %s", exc)
+            fallback_reason = f"function_calling_error: {type(exc).__name__}"
 
         docs = state.get("docs", [])
         if not docs:
             docs = [doc for doc, _ in self.vs.search(question, k=8, role=role)]
+            # Agent 没攒下任何证据、只能退回直检：属于链路降级，需要被追踪
+            if not fallback_reason:
+                fallback_reason = "agent_no_evidence"
 
         return {
             "type": "answer",
             "docs": docs,
             "actions": state.get("actions", []),
+            "tool_errors": tool_errors,
+            "fallback_reason": fallback_reason,
             "tool_used": bool(state.get("actions")),
         }
 

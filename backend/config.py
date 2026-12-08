@@ -73,6 +73,12 @@ RRF_K = int(os.environ.get("RRF_K", "60"))
 # 语义 / BM25 各自的候选召回倍数：原为 k*5 与 k*3 的硬编码。
 SEMANTIC_FETCH_MULTIPLIER = int(os.environ.get("SEMANTIC_FETCH_MULTIPLIER", "5"))
 HYBRID_FETCH_MULTIPLIER = int(os.environ.get("HYBRID_FETCH_MULTIPLIER", "3"))
+# 快速RAG通道召回片段数（原 app.py 中 k=10 硬编码，与 Agent 默认 TOP_K=8 不同）
+FAST_RAG_TOP_K = int(os.environ.get("FAST_RAG_TOP_K", "10"))
+# 多意图拆分后每个子问题的召回数（原 k=5）
+SUB_INTENT_TOP_K = int(os.environ.get("SUB_INTENT_TOP_K", "5"))
+# 新建对话标题截断长度（原 [:30] 在 app.py 中重复出现 5 次）
+CONVERSATION_TITLE_MAX_LEN = int(os.environ.get("CONVERSATION_TITLE_MAX_LEN", "30"))
 
 # ==================== 意图识别（分级路由） ====================
 # 以下阈值原先以魔法数字形式散落在 query_processor.py，抽出后便于统一调整、
