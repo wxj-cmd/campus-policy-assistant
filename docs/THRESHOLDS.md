@@ -3,7 +3,7 @@
 本文件记录系统中各阈值的来源：是实验验证、真实数据校准，还是经验值。
 目的是清楚区分「有数据支撑」和「拍脑袋」，避免臆造依据。
 
-更新日期：2026-12-04
+更新日期：2026-12-08
 
 ## 一、有参数寻优实验支撑
 
@@ -43,6 +43,32 @@ test 集仅用于最终报告，不用于调参。
 标注集现状：22 题全部是单意图题，`route()` 实测 22/22 判为简单、0 题进 Agent、
 0 题触发多意图。因此**标注集无法验证多意图拆分阈值**，上面的多意图相关结论来自
 另外构造的样例，不是来自 gold set。要严谨验证需扩充带并列连接词的多意图题目。
+
+### 阈值已外置（2026-12-08）
+
+原先散落在代码里的魔法数字已抽到 `backend/config.py`，关键词/正则/宽泛词/多方案
+建议抽到 `backend/data/intent_rules.json`（改规则不必改代码，加载失败自动降级并打
+`FALLBACK` 标签）。对应关系如下，看到数字可直接定位：
+
+| 原代码写法 | 现常量 / 文件 |
+|---|---|
+| `sim > 0.75` | `INTENT_SIM_THRESHOLD` |
+| `len(p) >= 6` | `INTENT_MIN_SUBQUERY_LEN` |
+| `len(valid_parts) > 3` | `INTENT_MAX_SUBQUERIES` |
+| `len(unique_topics) >= 2` | `INTENT_MIN_DISTINCT_TOPICS` |
+| `len(query) <= 6` | `VAGUE_QUERY_MAX_LEN` |
+| `not has_topic and len(query) < 10` | `NO_TOPIC_QUERY_MAX_LEN` |
+| `history[-3:]` | `HISTORY_REFERENCE_LOOKBACK` |
+| `q[:15]` | `HISTORY_TOPIC_MAX_LEN` |
+| `history[-4:]` | `PROMPT_HISTORY_TURNS` |
+| RRF `rank + 60`（两处） | `RRF_K` |
+| `search_k = k * 5` | `SEMANTIC_FETCH_MULTIPLIER` |
+| `fetch_k = k * 3` | `HYBRID_FETCH_MULTIPLIER` |
+| 类属性里的关键词/正则/宽泛词/多方案 | `backend/data/intent_rules.json` |
+
+状态说明：常量与规则文件已抽出并有单测守护（`tests/test_constants_and_rules.py`
+断言外置内容与旧代码逐项一致），**但接线在意图重构时完成**——在此之前线上行为与改动
+前完全相同，避免"既重构又改行为"导致无法归因。
 
 ## 四、Agent 与系统阈值：全部经验值，无实验
 

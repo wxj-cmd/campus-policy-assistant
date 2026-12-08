@@ -66,6 +66,44 @@ NORMALIZE_VECTORS = True  # FAISS IndexFlatIP 需归一化后才等价于余弦�
 # 在 dev=0.941 / test=1.000，优于每源 2 片段的 0.882，故与实验结论对齐。
 MAX_PER_SOURCE = 3
 
+# ==================== 混合检索融合 ====================
+# RRF 常数：原写死在 vector_store._rrf_fusion 中（两处）；沿用 RRF 原始论文的默认值 60，未做消融。
+# 依据与强度见 docs/THRESHOLDS.md。
+RRF_K = int(os.environ.get("RRF_K", "60"))
+# 语义 / BM25 各自的候选召回倍数：原为 k*5 与 k*3 的硬编码。
+SEMANTIC_FETCH_MULTIPLIER = int(os.environ.get("SEMANTIC_FETCH_MULTIPLIER", "5"))
+HYBRID_FETCH_MULTIPLIER = int(os.environ.get("HYBRID_FETCH_MULTIPLIER", "3"))
+
+# ==================== 意图识别（分级路由） ====================
+# 以下阈值原先以魔法数字形式散落在 query_processor.py，抽出后便于统一调整、
+# 与文档口径对齐、以及在测试中直接引用。来源与强度见 docs/THRESHOLDS.md 第三节。
+# 注意：仍是经验值/弱验证值，改动后必须重跑 tests/ 与 gold set 回归。
+INTENT_MIN_SUBQUERY_LEN = int(os.environ.get("INTENT_MIN_SUBQUERY_LEN", "6"))
+INTENT_SIM_THRESHOLD = float(os.environ.get("INTENT_SIM_THRESHOLD", "0.75"))
+INTENT_MAX_SUBQUERIES = int(os.environ.get("INTENT_MAX_SUBQUERIES", "3"))
+INTENT_MIN_DISTINCT_TOPICS = int(os.environ.get("INTENT_MIN_DISTINCT_TOPICS", "2"))
+VAGUE_QUERY_MAX_LEN = int(os.environ.get("VAGUE_QUERY_MAX_LEN", "6"))
+NO_TOPIC_QUERY_MAX_LEN = int(os.environ.get("NO_TOPIC_QUERY_MAX_LEN", "10"))
+HISTORY_REFERENCE_LOOKBACK = int(os.environ.get("HISTORY_REFERENCE_LOOKBACK", "3"))
+HISTORY_TOPIC_MAX_LEN = int(os.environ.get("HISTORY_TOPIC_MAX_LEN", "15"))
+PROMPT_HISTORY_TURNS = int(os.environ.get("PROMPT_HISTORY_TURNS", "4"))
+
+# 意图规则外置文件：关键词、噪声正则、宽泛词、多方案建议都在这里，改规则不用改代码。
+INTENT_RULES_PATH = os.environ.get(
+    "INTENT_RULES_PATH", str(BASE_DIR / "data" / "intent_rules.json")
+)
+
+# ==================== 链路追踪 ====================
+TRACE_ENABLED = os.environ.get("TRACE_ENABLED", "true").lower() == "true"
+TRACE_TITLE_MAX_LEN = int(os.environ.get("TRACE_TITLE_MAX_LEN", "30"))
+
+# 低相关判定阈值：作用于**语义相似度**（0~1，bge-m3 向量归一化后的内积），
+# 不是 RRF 融合分——后者量级只有 0.0x（权重/60），拿它做阈值会永远判为低相关。
+# 当前为经验值，待真实 trace 分布出来后校准（docs/THRESHOLDS.md）。
+LOW_RELEVANCE_SEMANTIC_SCORE = float(
+    os.environ.get("LOW_RELEVANCE_SEMANTIC_SCORE", "0.45")
+)
+
 # ==================== Agent ====================
 AGENT_MAX_STEPS = 8
 AGENT_MAX_PARSE_FAILS = 2
