@@ -1,0 +1,811 @@
+{
+  "gold_version": "1.1",
+  "k": 5,
+  "default_k": 10,
+  "overall": {
+    "vector": {
+      "n": 30,
+      "doc_recall": 0.9667,
+      "evidence_recall": 0.9,
+      "mrr": 0.9111
+    },
+    "graph": {
+      "n": 30,
+      "doc_recall": 1.0,
+      "evidence_recall": 0.9333,
+      "mrr": 0.9444
+    }
+  },
+  "by_type": {
+    "single": {
+      "label": "单点事实（原有）",
+      "vector": {
+        "n": 20,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.95,
+        "mrr": 0.9167
+      },
+      "graph": {
+        "n": 20,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.95,
+        "mrr": 0.9167
+      },
+      "delta_doc_recall": 0.0,
+      "delta_evidence_recall": 0.0
+    },
+    "multi": {
+      "label": "多意图（原有）",
+      "vector": {
+        "n": 2,
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0
+      },
+      "graph": {
+        "n": 2,
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0
+      },
+      "delta_doc_recall": 0.0,
+      "delta_evidence_recall": 0.0
+    },
+    "relation": {
+      "label": "关系型（新增，靠图谱）",
+      "vector": {
+        "n": 8,
+        "doc_recall": 0.875,
+        "evidence_recall": 0.75,
+        "mrr": 0.875
+      },
+      "graph": {
+        "n": 8,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.875,
+        "mrr": 1.0
+      },
+      "delta_doc_recall": 0.125,
+      "delta_evidence_recall": 0.125
+    }
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "type": "single",
+      "role": "student",
+      "question": "大二了还能申请换个专业吗？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q01",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q01",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q02",
+      "type": "single",
+      "role": "student",
+      "question": "转专业时学院同意转出的人数有限制吗？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q02",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q02",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q03",
+      "type": "single",
+      "role": "student",
+      "question": "新生因故不能按期入学，请假最长多久？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q03",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q03",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q04",
+      "type": "single",
+      "role": "student",
+      "question": "入学后学校在多长时间内组织入学资格复查？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q04",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q04",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q05",
+      "type": "single",
+      "role": "student",
+      "question": "学士学位评定委员会主席由谁担任？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q05",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.5,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q05",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.5,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q06",
+      "type": "single",
+      "role": "student",
+      "question": "课程考核应遵循哪些原则？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q06",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q06",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q07",
+      "type": "single",
+      "role": "student",
+      "question": "学校所称教材包括哪些内容？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q07",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.5,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q07",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.5,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q08",
+      "type": "single",
+      "role": "student",
+      "question": "本科毕业论文管理办法适用于哪些学生？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q08",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q08",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q09",
+      "type": "single",
+      "role": "student",
+      "question": "学生表彰奖励主要依据什么？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q09",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q09",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q10",
+      "type": "single",
+      "role": "student",
+      "question": "大创项目遵循什么原则？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q10",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 0.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q10",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 0.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q11",
+      "type": "single",
+      "role": "teacher",
+      "question": "实验课可以免修吗？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q11",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q11",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q12",
+      "type": "single",
+      "role": "teacher",
+      "question": "实验教学实行几级管理模式？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q12",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q12",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q13",
+      "type": "single",
+      "role": "teacher",
+      "question": "教学事故分为几个等级？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q13",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q13",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q14",
+      "type": "single",
+      "role": "student",
+      "question": "学生综合素质测评成绩中智育占多少分？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q14",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q14",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q15",
+      "type": "single",
+      "role": "student",
+      "question": "学生个人综合素质测评包括哪五个方面？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q15",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q15",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q16",
+      "type": "single",
+      "role": "student",
+      "question": "食堂食品安全实行什么负责制？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q16",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q16",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q17",
+      "type": "single",
+      "role": "student",
+      "question": "发展党员工作的总要求是什么？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q17",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q17",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q18",
+      "type": "single",
+      "role": "student",
+      "question": "本科生可以申请几个辅修专业？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q18",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q18",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q19",
+      "type": "single",
+      "role": "student",
+      "question": "辅修专业课程学分总量一般是多少？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q19",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q19",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q20",
+      "type": "single",
+      "role": "student",
+      "question": "通识选修课程一般按几个学分设置？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q20",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q20",
+        "type": "single",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q21",
+      "type": "multi",
+      "role": "student",
+      "question": "转专业工作每年开展几次？学籍管理中新生请假最长多久？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q21",
+        "type": "multi",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q21",
+        "type": "multi",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q22",
+      "type": "multi",
+      "role": "teacher",
+      "question": "实验教学实行几级管理？教学事故分为几个等级？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q22",
+        "type": "multi",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q22",
+        "type": "multi",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q23",
+      "type": "relation",
+      "role": "student",
+      "question": "《攀枝花学院课程考核管理办法》由哪个部门负责解释？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "responsible_by"
+      ],
+      "vector": {
+        "id": "Q23",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q23",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q24",
+      "type": "relation",
+      "role": "student",
+      "question": "《攀枝花学院学生奖励表彰办法》由哪个部门负责解释？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "responsible_by"
+      ],
+      "vector": {
+        "id": "Q24",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q24",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q25",
+      "type": "relation",
+      "role": "student",
+      "question": "学业预警与学业帮扶工作实施办法是依据哪份文件制定的？",
+      "graph_hits": 0,
+      "graph_relations": [],
+      "vector": {
+        "id": "Q25",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q25",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q26",
+      "type": "relation",
+      "role": "teacher",
+      "question": "通识选修课程管理办法是依据哪份文件制定的？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "belongs_to"
+      ],
+      "vector": {
+        "id": "Q26",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 0.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q26",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q27",
+      "type": "relation",
+      "role": "teacher",
+      "question": "教师教学工作规范依据哪份文件制定？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "belongs_to"
+      ],
+      "vector": {
+        "id": "Q27",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 0.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q27",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 0.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q28",
+      "type": "relation",
+      "role": "teacher",
+      "question": "非学历教育培训实施细则依据哪份文件制定？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "belongs_to"
+      ],
+      "vector": {
+        "id": "Q28",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q28",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q29",
+      "type": "relation",
+      "role": "student",
+      "question": "学生处负责解释的制度有哪些？",
+      "graph_hits": 6,
+      "graph_relations": [
+        "responsible_by"
+      ],
+      "vector": {
+        "id": "Q29",
+        "type": "relation",
+        "doc_recall": 0.0,
+        "evidence_recall": 1.0,
+        "mrr": 0.0,
+        "doc_miss": [
+          "学生奖励表彰办法",
+          "学业预警"
+        ]
+      },
+      "graph": {
+        "id": "Q29",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    },
+    {
+      "id": "Q30",
+      "type": "relation",
+      "role": "student",
+      "question": "《攀枝花学院学籍管理办法》由哪个部门负责解释？",
+      "graph_hits": 1,
+      "graph_relations": [
+        "responsible_by"
+      ],
+      "vector": {
+        "id": "Q30",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      },
+      "graph": {
+        "id": "Q30",
+        "type": "relation",
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0,
+        "doc_miss": []
+      }
+    }
+  ]
+}

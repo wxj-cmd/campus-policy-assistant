@@ -1,0 +1,407 @@
+{
+  "total": 30,
+  "intent_accuracy": 0.9667,
+  "channel_accuracy": 1.0,
+  "by_type": {
+    "multi": {
+      "n": 2,
+      "intent_accuracy": 0.5,
+      "channel_accuracy": 1.0
+    },
+    "relation": {
+      "n": 8,
+      "intent_accuracy": 1.0,
+      "channel_accuracy": 1.0
+    },
+    "single": {
+      "n": 20,
+      "intent_accuracy": 1.0,
+      "channel_accuracy": 1.0
+    }
+  },
+  "confusion": {
+    "simple": {
+      "simple": 28
+    },
+    "multi_intent": {
+      "multi_intent": 1,
+      "simple": 1
+    }
+  },
+  "errors": [
+    {
+      "id": "Q22",
+      "type": "multi",
+      "question": "实验教学实行几级管理？教学事故分为几个等级？",
+      "expected": "multi_intent",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": false,
+      "channel_ok": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "Q01",
+      "type": "single",
+      "question": "大二了还能申请换个专业吗？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q02",
+      "type": "single",
+      "question": "转专业时学院同意转出的人数有限制吗？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q03",
+      "type": "single",
+      "question": "新生因故不能按期入学，请假最长多久？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q04",
+      "type": "single",
+      "question": "入学后学校在多长时间内组织入学资格复查？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q05",
+      "type": "single",
+      "question": "学士学位评定委员会主席由谁担任？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q06",
+      "type": "single",
+      "question": "课程考核应遵循哪些原则？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q07",
+      "type": "single",
+      "question": "学校所称教材包括哪些内容？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q08",
+      "type": "single",
+      "question": "本科毕业论文管理办法适用于哪些学生？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q09",
+      "type": "single",
+      "question": "学生表彰奖励主要依据什么？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q10",
+      "type": "single",
+      "question": "大创项目遵循什么原则？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q11",
+      "type": "single",
+      "question": "实验课可以免修吗？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q12",
+      "type": "single",
+      "question": "实验教学实行几级管理模式？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q13",
+      "type": "single",
+      "question": "教学事故分为几个等级？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q14",
+      "type": "single",
+      "question": "学生综合素质测评成绩中智育占多少分？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q15",
+      "type": "single",
+      "question": "学生个人综合素质测评包括哪五个方面？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q16",
+      "type": "single",
+      "question": "食堂食品安全实行什么负责制？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q17",
+      "type": "single",
+      "question": "发展党员工作的总要求是什么？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q18",
+      "type": "single",
+      "question": "本科生可以申请几个辅修专业？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q19",
+      "type": "single",
+      "question": "辅修专业课程学分总量一般是多少？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q20",
+      "type": "single",
+      "question": "通识选修课程一般按几个学分设置？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q21",
+      "type": "multi",
+      "question": "转专业工作每年开展几次？学籍管理中新生请假最长多久？",
+      "expected": "multi_intent",
+      "actual": "multi_intent",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q22",
+      "type": "multi",
+      "question": "实验教学实行几级管理？教学事故分为几个等级？",
+      "expected": "multi_intent",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": false,
+      "channel_ok": true
+    },
+    {
+      "id": "Q23",
+      "type": "relation",
+      "question": "《攀枝花学院课程考核管理办法》由哪个部门负责解释？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q24",
+      "type": "relation",
+      "question": "《攀枝花学院学生奖励表彰办法》由哪个部门负责解释？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q25",
+      "type": "relation",
+      "question": "学业预警与学业帮扶工作实施办法是依据哪份文件制定的？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q26",
+      "type": "relation",
+      "question": "通识选修课程管理办法是依据哪份文件制定的？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q27",
+      "type": "relation",
+      "question": "教师教学工作规范依据哪份文件制定？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q28",
+      "type": "relation",
+      "question": "非学历教育培训实施细则依据哪份文件制定？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q29",
+      "type": "relation",
+      "question": "学生处负责解释的制度有哪些？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    },
+    {
+      "id": "Q30",
+      "type": "relation",
+      "question": "《攀枝花学院学籍管理办法》由哪个部门负责解释？",
+      "expected": "simple",
+      "actual": "simple",
+      "tier": "L1_rules",
+      "confidence": 0.9,
+      "channel": "fast_rag",
+      "correct": true,
+      "channel_ok": true
+    }
+  ]
+}

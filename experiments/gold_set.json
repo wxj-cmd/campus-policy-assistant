@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "description": "攀小智检索召回与回答准确率人工标注集。split=dev 用于调参，split=test 用于最终无偏验证。expected_docs 为期望召回文档文件名中的唯一关键词；expected_facts 为答案中必须出现的原文事实。",
+  "version": "1.1",
+  "description": "攀小智检索召回与回答准确率人工标注集。split=dev 用于调参，split=test 用于最终无偏验证。expected_docs 为期望召回文档文件名中的唯一关键词；expected_facts 为答案中必须出现的原文事实。type=relation 的题目问的是文件之间的关系（谁发布/谁解释/依据哪份文件），靠文本相似度检索答不准，用于验证图谱通道；expected_intent 是人工标注的意图类别（与 constants.IntentType 对齐），expected_channel 是期望走的路由通道。",
   "cases": [
     {
       "id": "Q01",
@@ -9,8 +9,14 @@
       "role": "student",
       "type": "single",
       "question": "大二了还能申请换个专业吗？",
-      "expected_docs": ["转专业实施办法"],
-      "expected_facts": ["每年开展一次", "一年级"]
+      "expected_docs": [
+        "转专业实施办法"
+      ],
+      "expected_facts": [
+        "每年开展一次",
+        "一年级"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q02",
@@ -19,8 +25,13 @@
       "role": "student",
       "type": "single",
       "question": "转专业时学院同意转出的人数有限制吗？",
-      "expected_docs": ["转专业实施办法"],
-      "expected_facts": ["20%以内"]
+      "expected_docs": [
+        "转专业实施办法"
+      ],
+      "expected_facts": [
+        "20%以内"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q03",
@@ -29,8 +40,13 @@
       "role": "student",
       "type": "single",
       "question": "新生因故不能按期入学，请假最长多久？",
-      "expected_docs": ["学籍管理办法"],
-      "expected_facts": ["两周"]
+      "expected_docs": [
+        "学籍管理办法"
+      ],
+      "expected_facts": [
+        "两周"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q04",
@@ -39,8 +55,13 @@
       "role": "student",
       "type": "single",
       "question": "入学后学校在多长时间内组织入学资格复查？",
-      "expected_docs": ["学籍管理办法"],
-      "expected_facts": ["3个月内"]
+      "expected_docs": [
+        "学籍管理办法"
+      ],
+      "expected_facts": [
+        "3个月内"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q05",
@@ -49,8 +70,14 @@
       "role": "student",
       "type": "single",
       "question": "学士学位评定委员会主席由谁担任？",
-      "expected_docs": ["学士学位授予工作实施细则"],
-      "expected_facts": ["校长", "分管教学副校长"]
+      "expected_docs": [
+        "学士学位授予工作实施细则"
+      ],
+      "expected_facts": [
+        "校长",
+        "分管教学副校长"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q06",
@@ -59,8 +86,13 @@
       "role": "student",
       "type": "single",
       "question": "课程考核应遵循哪些原则？",
-      "expected_docs": ["课程考核管理办法"],
-      "expected_facts": ["公平、公正、科学、客观"]
+      "expected_docs": [
+        "课程考核管理办法"
+      ],
+      "expected_facts": [
+        "公平、公正、科学、客观"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q07",
@@ -69,8 +101,14 @@
       "role": "student",
       "type": "single",
       "question": "学校所称教材包括哪些内容？",
-      "expected_docs": ["教材建设管理办法"],
-      "expected_facts": ["教学用书", "音视频资源"]
+      "expected_docs": [
+        "教材建设管理办法"
+      ],
+      "expected_facts": [
+        "教学用书",
+        "音视频资源"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q08",
@@ -79,8 +117,15 @@
       "role": "student",
       "type": "single",
       "question": "本科毕业论文管理办法适用于哪些学生？",
-      "expected_docs": ["毕业论文"],
-      "expected_facts": ["全日制本科生", "辅修", "第二学位"]
+      "expected_docs": [
+        "毕业论文"
+      ],
+      "expected_facts": [
+        "全日制本科生",
+        "辅修",
+        "第二学位"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q09",
@@ -89,8 +134,13 @@
       "role": "student",
       "type": "single",
       "question": "学生表彰奖励主要依据什么？",
-      "expected_docs": ["奖励表彰办法"],
-      "expected_facts": ["学年综合素质测评结果"]
+      "expected_docs": [
+        "奖励表彰办法"
+      ],
+      "expected_facts": [
+        "学年综合素质测评结果"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q10",
@@ -99,8 +149,13 @@
       "role": "student",
       "type": "single",
       "question": "大创项目遵循什么原则？",
-      "expected_docs": ["创新创业训练计划"],
-      "expected_facts": ["兴趣驱动、自主实践、重在过程"]
+      "expected_docs": [
+        "创新创业训练计划"
+      ],
+      "expected_facts": [
+        "兴趣驱动、自主实践、重在过程"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q11",
@@ -109,8 +164,13 @@
       "role": "teacher",
       "type": "single",
       "question": "实验课可以免修吗？",
-      "expected_docs": ["实验教学管理办法"],
-      "expected_facts": ["不得免修"]
+      "expected_docs": [
+        "实验教学管理办法"
+      ],
+      "expected_facts": [
+        "不得免修"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q12",
@@ -119,8 +179,13 @@
       "role": "teacher",
       "type": "single",
       "question": "实验教学实行几级管理模式？",
-      "expected_docs": ["实验教学管理办法"],
-      "expected_facts": ["两级管理"]
+      "expected_docs": [
+        "实验教学管理办法"
+      ],
+      "expected_facts": [
+        "两级管理"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q13",
@@ -129,8 +194,13 @@
       "role": "teacher",
       "type": "single",
       "question": "教学事故分为几个等级？",
-      "expected_docs": ["教学事故认定及处理办法"],
-      "expected_facts": ["四个等级"]
+      "expected_docs": [
+        "教学事故认定及处理办法"
+      ],
+      "expected_facts": [
+        "四个等级"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q14",
@@ -139,8 +209,14 @@
       "role": "student",
       "type": "single",
       "question": "学生综合素质测评成绩中智育占多少分？",
-      "expected_docs": ["学生个人综合素质测评办法"],
-      "expected_facts": ["50分", "50%"]
+      "expected_docs": [
+        "学生个人综合素质测评办法"
+      ],
+      "expected_facts": [
+        "50分",
+        "50%"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q15",
@@ -149,8 +225,17 @@
       "role": "student",
       "type": "single",
       "question": "学生个人综合素质测评包括哪五个方面？",
-      "expected_docs": ["学生个人综合素质测评办法"],
-      "expected_facts": ["德育", "智育", "体育", "美育", "劳育"]
+      "expected_docs": [
+        "学生个人综合素质测评办法"
+      ],
+      "expected_facts": [
+        "德育",
+        "智育",
+        "体育",
+        "美育",
+        "劳育"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q16",
@@ -159,8 +244,13 @@
       "role": "student",
       "type": "single",
       "question": "食堂食品安全实行什么负责制？",
-      "expected_docs": ["食堂及餐饮服务管理办法"],
-      "expected_facts": ["食品安全校长负责制"]
+      "expected_docs": [
+        "食堂及餐饮服务管理办法"
+      ],
+      "expected_facts": [
+        "食品安全校长负责制"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q17",
@@ -169,8 +259,13 @@
       "role": "student",
       "type": "single",
       "question": "发展党员工作的总要求是什么？",
-      "expected_docs": ["发展党员工作实施细则"],
-      "expected_facts": ["控制总量、优化结构、提高质量、发挥作用"]
+      "expected_docs": [
+        "发展党员工作实施细则"
+      ],
+      "expected_facts": [
+        "控制总量、优化结构、提高质量、发挥作用"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q18",
@@ -179,8 +274,13 @@
       "role": "student",
       "type": "single",
       "question": "本科生可以申请几个辅修专业？",
-      "expected_docs": ["辅修专业管理办法"],
-      "expected_facts": ["只能申请一个"]
+      "expected_docs": [
+        "辅修专业管理办法"
+      ],
+      "expected_facts": [
+        "只能申请一个"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q19",
@@ -189,8 +289,13 @@
       "role": "student",
       "type": "single",
       "question": "辅修专业课程学分总量一般是多少？",
-      "expected_docs": ["辅修专业管理办法"],
-      "expected_facts": ["45-50学分"]
+      "expected_docs": [
+        "辅修专业管理办法"
+      ],
+      "expected_facts": [
+        "45-50学分"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q20",
@@ -199,8 +304,13 @@
       "role": "student",
       "type": "single",
       "question": "通识选修课程一般按几个学分设置？",
-      "expected_docs": ["通识选修课程管理办法"],
-      "expected_facts": ["1—2个学分"]
+      "expected_docs": [
+        "通识选修课程管理办法"
+      ],
+      "expected_facts": [
+        "1—2个学分"
+      ],
+      "expected_intent": "SIMPLE"
     },
     {
       "id": "Q21",
@@ -209,8 +319,15 @@
       "role": "student",
       "type": "multi",
       "question": "转专业工作每年开展几次？学籍管理中新生请假最长多久？",
-      "expected_docs": ["转专业实施办法", "学籍管理办法"],
-      "expected_facts": ["每年开展一次", "两周"]
+      "expected_docs": [
+        "转专业实施办法",
+        "学籍管理办法"
+      ],
+      "expected_facts": [
+        "每年开展一次",
+        "两周"
+      ],
+      "expected_intent": "MULTI_INTENT"
     },
     {
       "id": "Q22",
@@ -219,8 +336,144 @@
       "role": "teacher",
       "type": "multi",
       "question": "实验教学实行几级管理？教学事故分为几个等级？",
-      "expected_docs": ["实验教学管理办法", "教学事故认定及处理办法"],
-      "expected_facts": ["两级管理", "四个等级"]
+      "expected_docs": [
+        "实验教学管理办法",
+        "教学事故认定及处理办法"
+      ],
+      "expected_facts": [
+        "两级管理",
+        "四个等级"
+      ],
+      "expected_intent": "MULTI_INTENT"
+    },
+    {
+      "id": "Q23",
+      "split": "test",
+      "category": "图谱/负责解释",
+      "role": "student",
+      "type": "relation",
+      "question": "《攀枝花学院课程考核管理办法》由哪个部门负责解释？",
+      "expected_docs": [
+        "课程考核管理办法"
+      ],
+      "expected_facts": [
+        "由教务处"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q24",
+      "split": "test",
+      "category": "图谱/负责解释",
+      "role": "student",
+      "type": "relation",
+      "question": "《攀枝花学院学生奖励表彰办法》由哪个部门负责解释？",
+      "expected_docs": [
+        "学生奖励表彰办法"
+      ],
+      "expected_facts": [
+        "学生工作部"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q25",
+      "split": "test",
+      "category": "图谱/依据链",
+      "role": "student",
+      "type": "relation",
+      "question": "学业预警与学业帮扶工作实施办法是依据哪份文件制定的？",
+      "expected_docs": [
+        "学业预警"
+      ],
+      "expected_facts": [
+        "攀枝花学院学籍管理办法"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q26",
+      "split": "test",
+      "category": "图谱/依据链",
+      "role": "teacher",
+      "type": "relation",
+      "question": "通识选修课程管理办法是依据哪份文件制定的？",
+      "expected_docs": [
+        "通识选修课程管理办法"
+      ],
+      "expected_facts": [
+        "攀枝花学院课程考核管理办法"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q27",
+      "split": "test",
+      "category": "图谱/依据链",
+      "role": "teacher",
+      "type": "relation",
+      "question": "教师教学工作规范依据哪份文件制定？",
+      "expected_docs": [
+        "教师教学工作规范"
+      ],
+      "expected_facts": [
+        "攀枝花学院教学事故认定及处理办法"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q28",
+      "split": "test",
+      "category": "图谱/依据链",
+      "role": "teacher",
+      "type": "relation",
+      "question": "非学历教育培训实施细则依据哪份文件制定？",
+      "expected_docs": [
+        "非学历教育培训实施细则"
+      ],
+      "expected_facts": [
+        "非学历教育管理办法"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q29",
+      "split": "test",
+      "category": "图谱/部门聚合",
+      "role": "student",
+      "type": "relation",
+      "question": "学生处负责解释的制度有哪些？",
+      "expected_docs": [
+        "学生奖励表彰办法",
+        "学业预警"
+      ],
+      "expected_facts": [
+        "学生处"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
+    },
+    {
+      "id": "Q30",
+      "split": "test",
+      "category": "图谱/负责解释",
+      "role": "student",
+      "type": "relation",
+      "question": "《攀枝花学院学籍管理办法》由哪个部门负责解释？",
+      "expected_docs": [
+        "学籍管理办法"
+      ],
+      "expected_facts": [
+        "教务"
+      ],
+      "expected_intent": "SIMPLE",
+      "expected_channel": "graph_rag"
     }
   ]
 }

@@ -26,7 +26,13 @@ from typing import Any, Dict, List, Optional
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from backend.config import LOW_RELEVANCE_SEMANTIC_SCORE, TRACE_ENABLED
-from backend.constants import AnomalyTag, IntentType, RouteChannel, TraceStatus
+from backend.constants import (
+    SINGLE_TURN_CHANNELS,
+    AnomalyTag,
+    IntentType,
+    RouteChannel,
+    TraceStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -131,9 +137,13 @@ class AnomalyDetector:
             reasons.append("检索 0 命中，返回无依据兜底话术")
 
         # 3. 相关性低：语义 top-1 低于阈值（只对真正作答的链路判定；
-        #    追问/转人工本来就没打算靠检索回答，标低相关是噪音）
+        #    追问/转人工本来就没打算靠检索回答，标低相关是噪音）。
+        #    图谱已定位到文件时也不标：关系型问题（"学生处发布了哪些文件"）的文字
+        #    与文档正文相似度天然很低，但它有结构化证据，标低相关是假警报。
         score = trace.top_semantic_score
+        structural_hit = bool(trace.graph_hits)
         if (trace.outcome == "answer" and score is not None
+                and not structural_hit
                 and score < LOW_RELEVANCE_SEMANTIC_SCORE):
             tags.append(AnomalyTag.LOW_RELEVANCE)
             reasons.append(f"语义 top-1={score:.3f} < {LOW_RELEVANCE_SEMANTIC_SCORE}")
@@ -154,7 +164,7 @@ class AnomalyDetector:
             reasons.append("进入 Agent 通道却未调用任何工具（过度路由）")
         elif (
             trace.outcome == "answer"
-            and trace.channel == RouteChannel.FAST_RAG.value
+            and trace.channel in SINGLE_TURN_CHANNELS
             and trace.is_simple is False
             and trace.intent_type == IntentType.SIMPLE.value
             and not trace.intents
@@ -244,6 +254,17 @@ class TraceBuilder:
         if intent_reason:
             self.intent_reason = intent_reason
 
+    def relabel_channel(self, channel: RouteChannel, reason: str) -> None:
+        """只改写通道标签与原因，不动意图字段。
+
+        图谱融合发生在意图路由**之后**：先按意图定通道，再看图上有没有命中。
+        此时不能直接再调一次 ``set_route``——那会把 ``is_simple`` / ``intents``
+        一起重置（``is_simple`` 是无条件赋值），trace 上就只剩"图谱通道"，
+        看不出这次请求原本被判成了什么意图。
+        """
+        self.channel = channel.value
+        self.route_reason = reason
+
     def set_retrieval(self, contexts: List[Dict], meta: Optional[Dict] = None) -> None:
         self.retrieved_count = len(contexts)
         self.sources = list(dict.fromkeys(
@@ -253,6 +274,10 @@ class TraceBuilder:
         score = meta.get("semantic_top")
         if isinstance(score, (int, float)):
             self.top_semantic_score = float(score)
+        # 图谱贡献单独记：出问题时才能分清"是向量没召回"还是"图谱选错文件"
+        graph_hits = meta.get("graph_hits")
+        if isinstance(graph_hits, list):
+            self.graph_hits = graph_hits
 
     def set_agent(self, result: Dict) -> None:
         self.tool_actions = result.get("actions") or []

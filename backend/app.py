@@ -52,7 +52,9 @@ from backend.config import (
     APP_NAME, APP_VERSION, LOG_LEVEL, ALLOWED_ORIGINS,
     SENSITIVE_WORD_ENABLED, validate_config,
     FAST_RAG_TOP_K, SUB_INTENT_TOP_K, CONVERSATION_TITLE_MAX_LEN,
+    GRAPH_FUSION_ENABLED, GRAPH_ROUTE_ENABLED,
 )
+from backend.services.kg.retriever import get_graph_retriever
 
 from backend.database import (
     create_conversation, get_user_conversations, get_conversation,
@@ -294,6 +296,29 @@ def _pending_title(conv: Optional[dict], question: str) -> Optional[str]:
     return None
 
 
+def _graph_fuse(
+    query: str, results: List, k: int, role: str
+) -> tuple:
+    """把图谱召回融进向量检索结果。
+
+    图谱是**增量**而非替代：它只在能链接到实体时出手，链接不到就原样返回向量
+    结果。这样普通事实问题不会因为图谱没命中而变差——消融实验里这一点必须成立，
+    否则"融合有效"可能只是"向量被图谱拖累"的反面。
+
+    Returns:
+        (融合后结果, 供 trace 使用的观测信息)。任何异常都不抛出——图谱是增强项，
+        不该让整条问答链路失败。
+    """
+    if not GRAPH_FUSION_ENABLED:
+        return results, {}
+    try:
+        fused, meta = get_graph_retriever().fuse(query, results, k=k, role=role)
+        return fused, meta
+    except Exception as exc:  # noqa: BLE001 - 图谱异常降级，不影响主链路
+        logger.warning("图谱融合失败，退回纯向量检索：%s", exc, exc_info=True)
+        return results, {"graph_error": str(exc)[:200]}
+
+
 def _trace_row(trace: TraceBuilder, status: TraceStatus = TraceStatus.COMPLETED):
     """生成待落库的 trace 行；追踪关闭时返回 None（业务写入不受影响）。"""
     row = trace.finish(status)
@@ -385,7 +410,9 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
                        "question": req.question[:100],
                        "cached": True}, ip, request_id=request_id)
 
-        trace.set_route(RouteChannel.FAST_RAG, "answer_cache_hit")
+        # 缓存命中没有走检索，如实记 cached 通道；否则统计"各通道耗时/命中"
+        # 时会把缓存请求的平均延迟也算进检索通道，得出反直觉的数字
+        trace.set_route(RouteChannel.CACHED, "answer_cache_hit")
         trace.outcome = "answer"
         add_query_trace(_trace_row(trace))
 
@@ -437,11 +464,28 @@ async def chat(req: ChatRequest, user: dict = Depends(get_current_user), request
         results, retrieval_meta = vector_store.search_with_meta(
             cleaned_query, k=FAST_RAG_TOP_K, role=role
         )
+        # 图谱融合：关系型问题（"哪个部门发布""依据哪些文件"）靠向量检索答不了，
+        # 这里按图上的边补召回；链接不到实体时原样返回，不影响普通问题。
+        results, graph_meta = _graph_fuse(cleaned_query, results, FAST_RAG_TOP_K, role)
+        retrieval_meta.update(graph_meta)
         contexts = [r[0] for r in results]
         trace.set_retrieval(contexts, retrieval_meta)
 
+        # 图谱真的出了力才改通道标签：trace 上要能一眼看出这次答案的依据来自图上。
+        # 用 relabel 而非 set_route——意图字段已经写过，不能再被重置一次。
+        graph_hits = graph_meta.get("graph_hits") or []
+        if GRAPH_ROUTE_ENABLED and graph_hits:
+            relations = sorted({h.get("relation", "") for h in graph_hits})
+            trace.relabel_channel(
+                RouteChannel.GRAPH_RAG,
+                f"图谱召回 {len(graph_hits)} 份文件（关系：{'/'.join(relations)}）",
+            )
+
         # ===== 越界判定：语义分低且未命中业务主题词 → 直接引导，不进生成 =====
-        scope = query_processor.check_scope(cleaned_query, retrieval_meta.get("semantic_top"))
+        scope = query_processor.check_scope(
+            cleaned_query, retrieval_meta.get("semantic_top"),
+            structural_hit=bool(graph_hits),
+        )
         if scope.out_of_scope:
             refuse_text = query_processor.out_of_scope_answer()
             async def out_of_scope_response():

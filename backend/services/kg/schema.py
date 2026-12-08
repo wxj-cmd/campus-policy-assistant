@@ -117,6 +117,9 @@ class KGSeed:
         "responsible_pattern", "responsible_max",
         "applies_pattern", "applies_max",
         "audience_patterns", "topics", "quality",
+        "relation_intents", "relation_weights", "relation_intent_fallback",
+        "retrieval_max_hits", "retrieval_max_chunks", "retrieval_min_title_len",
+        "fusion_weights",
     )
 
     def __init__(
@@ -256,6 +259,54 @@ class KGSeed:
         self.topics: Tuple[Tuple[str, Tuple[str, ...]], ...] = tuple(topics)
 
         self.quality: Dict[str, float] = dict(raw.get("quality") or {})
+
+        # ---------- 检索期配置（图谱融合） ----------
+        # 问法 → 关系映射：让"哪个部门发布"这类问题能确定该走哪条边，
+        # 否则只能全图遍历，命中率低还会引入无关文件。
+        ret = raw.get("retrieval") or {}
+        intents: List[Tuple[str, str, str, float, Tuple[Pattern[str], ...]]] = []
+        self.relation_intent_fallback: Dict[str, str] = {}
+        for item in ret.get("relation_intents") or []:
+            if not isinstance(item, dict) or not item.get("relation"):
+                self._degrade("retrieval.relation_intents 存在缺 relation 的条目，已跳过")
+                continue
+            relation = str(item["relation"])
+            if relation not in {r.value for r in RelationType}:
+                self._degrade(f"retrieval 中的关系 {relation} 不在 RelationType 内，已跳过")
+                continue
+            patterns = tuple(
+                self._compile(p, f"relation_intents.{item.get('id')}")
+                for p in item.get("patterns") or []
+                if p
+            )
+            intents.append(
+                (
+                    str(item.get("id") or relation),
+                    relation,
+                    str(item.get("direction") or "out"),
+                    float(item.get("weight", 1.0) or 1.0),
+                    patterns,
+                )
+            )
+            fallback = str(item.get("fallback_relation") or "")
+            if fallback:
+                if fallback in {r.value for r in RelationType}:
+                    self.relation_intent_fallback[str(item.get("id") or relation)] = fallback
+                else:
+                    self._degrade(f"retrieval.fallback_relation={fallback} 不在 RelationType 内，已忽略")
+        self.relation_intents = tuple(intents)
+        self.relation_weights: Dict[str, float] = {
+            str(k): float(v) for k, v in (ret.get("relation_weights") or {}).items()
+        }
+        self.retrieval_max_hits = int(ret.get("max_hits", 6) or 6)
+        self.retrieval_max_chunks = int(ret.get("max_chunks_per_source", 2) or 2)
+        self.retrieval_min_title_len = int(ret.get("min_title_len_for_link", 6) or 6)
+        fusion = ret.get("fusion") or {}
+        self.fusion_weights: Dict[str, float] = {
+            "vector_weight": float(fusion.get("vector_weight", 2.0) or 2.0),
+            "graph_weight": float(fusion.get("graph_weight", 1.0) or 1.0),
+            "rrf_k": float(fusion.get("rrf_k", 60) or 60),
+        }
 
     # ---------- 构造辅助 ----------
     def _degrade(self, reason: str) -> None:

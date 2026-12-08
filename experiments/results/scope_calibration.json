@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T14:48:40",
+  "generated_at": "2026-12-08T15:43:02",
   "in_scope": [
     {
       "id": "Q01",
@@ -132,6 +132,54 @@
       "question": "实验教学实行几级管理？教学事故分为几个等级？",
       "role": "teacher",
       "score": 0.7039
+    },
+    {
+      "id": "Q23",
+      "question": "《攀枝花学院课程考核管理办法》由哪个部门负责解释？",
+      "role": "student",
+      "score": 0.7531
+    },
+    {
+      "id": "Q24",
+      "question": "《攀枝花学院学生奖励表彰办法》由哪个部门负责解释？",
+      "role": "student",
+      "score": 0.7627
+    },
+    {
+      "id": "Q25",
+      "question": "学业预警与学业帮扶工作实施办法是依据哪份文件制定的？",
+      "role": "student",
+      "score": 0.6925
+    },
+    {
+      "id": "Q26",
+      "question": "通识选修课程管理办法是依据哪份文件制定的？",
+      "role": "teacher",
+      "score": 0.7096
+    },
+    {
+      "id": "Q27",
+      "question": "教师教学工作规范依据哪份文件制定？",
+      "role": "teacher",
+      "score": 0.6658
+    },
+    {
+      "id": "Q28",
+      "question": "非学历教育培训实施细则依据哪份文件制定？",
+      "role": "teacher",
+      "score": 0.695
+    },
+    {
+      "id": "Q29",
+      "question": "学生处负责解释的制度有哪些？",
+      "role": "student",
+      "score": 0.6471
+    },
+    {
+      "id": "Q30",
+      "question": "《攀枝花学院学籍管理办法》由哪个部门负责解释？",
+      "role": "student",
+      "score": 0.723
     }
   ],
   "out_of_scope": [
@@ -473,7 +521,7 @@
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.0455
+      "fpr": 0.0333
     },
     {
       "threshold": 0.64,
@@ -484,104 +532,115 @@
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.0909
+      "fpr": 0.0667
     },
     {
       "threshold": 0.65,
-      "false_reject": 2,
+      "false_reject": 3,
       "false_reject_ids": [
         "Q07",
-        "Q11"
+        "Q11",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.0909
+      "fpr": 0.1
     },
     {
       "threshold": 0.66,
-      "false_reject": 2,
+      "false_reject": 3,
       "false_reject_ids": [
         "Q07",
-        "Q11"
+        "Q11",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.0909
+      "fpr": 0.1
     },
     {
       "threshold": 0.67,
-      "false_reject": 2,
+      "false_reject": 3,
       "false_reject_ids": [
         "Q07",
-        "Q11"
+        "Q11",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.0909
+      "fpr": 0.1
     },
     {
       "threshold": 0.68,
-      "false_reject": 3,
+      "false_reject": 4,
       "false_reject_ids": [
         "Q01",
         "Q07",
-        "Q11"
+        "Q11",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.1364
+      "fpr": 0.1333
     },
     {
       "threshold": 0.69,
-      "false_reject": 3,
+      "false_reject": 4,
       "false_reject_ids": [
         "Q01",
         "Q07",
-        "Q11"
+        "Q11",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.1364
+      "fpr": 0.1333
     },
     {
       "threshold": 0.7,
-      "false_reject": 3,
+      "false_reject": 5,
       "false_reject_ids": [
         "Q01",
         "Q07",
-        "Q11"
+        "Q11",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.1364
+      "fpr": 0.1667
     },
     {
       "threshold": 0.71,
-      "false_reject": 3,
+      "false_reject": 5,
       "false_reject_ids": [
         "Q01",
         "Q07",
-        "Q11"
+        "Q11",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.1364
+      "fpr": 0.1667
     },
     {
       "threshold": 0.72,
-      "false_reject": 3,
+      "false_reject": 5,
       "false_reject_ids": [
         "Q01",
         "Q07",
-        "Q11"
+        "Q11",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.1364
+      "fpr": 0.1667
     },
     {
       "threshold": 0.73,
-      "false_reject": 7,
+      "false_reject": 9,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -589,15 +648,17 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3
     },
     {
       "threshold": 0.74,
-      "false_reject": 7,
+      "false_reject": 9,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -605,15 +666,17 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3
     },
     {
       "threshold": 0.75,
-      "false_reject": 7,
+      "false_reject": 9,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -621,15 +684,17 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3
     },
     {
       "threshold": 0.76,
-      "false_reject": 7,
+      "false_reject": 9,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -637,15 +702,17 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3
     },
     {
       "threshold": 0.77,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -653,15 +720,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.78,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -669,15 +739,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.79,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -685,15 +758,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.8,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -701,15 +777,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.81,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -717,15 +796,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.82,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -733,15 +815,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.83,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -749,15 +834,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.84,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -765,15 +853,18 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     },
     {
       "threshold": 0.85,
-      "false_reject": 7,
+      "false_reject": 10,
       "false_reject_ids": [
         "Q01",
         "Q07",
@@ -781,11 +872,14 @@
         "Q11",
         "Q15",
         "Q16",
-        "Q18"
+        "Q18",
+        "Q24",
+        "Q25",
+        "Q29"
       ],
       "caught": 14,
       "tpr": 1.0,
-      "fpr": 0.3182
+      "fpr": 0.3333
     }
   ],
   "chosen_threshold": 0.59,

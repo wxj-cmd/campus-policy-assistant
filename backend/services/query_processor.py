@@ -59,9 +59,15 @@ class QueryProcessor:
         """返回完整决策对象，供需要 confidence/reason 的调用方使用。"""
         return self.classifier.decide(query)
 
-    def check_scope(self, query: str, top_semantic_score: Optional[float] = None):
-        """检索之后判断问题是否越界。返回 ``ScopeVerdict``。"""
-        return self.scope.judge(query, top_semantic_score)
+    def check_scope(self, query: str, top_semantic_score: Optional[float] = None,
+                    structural_hit: bool = False):
+        """检索之后判断问题是否越界。返回 ``ScopeVerdict``。
+
+        ``structural_hit``：图谱已定位到相关文件时为 True，此时不再看语义分——
+        关系型问题（"学生处发布了哪些文件"）的文字与正文相似度天然偏低，
+        用它判越界会误拒。
+        """
+        return self.scope.judge(query, top_semantic_score, structural_hit)
 
     def out_of_scope_answer(self) -> str:
         """越界拒答话术（来自规则文件，非开发人员也能改）。"""

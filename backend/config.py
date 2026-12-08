@@ -173,6 +173,13 @@ KG_TOPIC_TITLE_WEIGHT = float(os.environ.get("KG_TOPIC_TITLE_WEIGHT", "2.0"))
 KG_TOPIC_BODY_WEIGHT = float(os.environ.get("KG_TOPIC_BODY_WEIGHT", "1.0"))
 # 阈值用 idf 加权分（不是命中次数），标定见 experiments/results/kg_report.json
 KG_TOPIC_MIN_SCORE = float(os.environ.get("KG_TOPIC_MIN_SCORE", "1.0"))
+
+# 图谱融合开关：关掉即退回纯向量+BM25 检索，用于消融实验对比
+# （"图谱带来多少提升"的消融对照数据来自它）。
+GRAPH_FUSION_ENABLED = os.environ.get("GRAPH_FUSION_ENABLED", "true").lower() == "true"
+# 关系型问题（"哪个部门发布""依据哪些文件"）路由到图谱通道；
+# 关掉后这类问题仍走向量检索，只是拿不到图上的确定性答案。
+GRAPH_ROUTE_ENABLED = os.environ.get("GRAPH_ROUTE_ENABLED", "true").lower() == "true"
 # 关键条款抽取上限：条款节点只做证据锚点，不做全文复制，避免与向量库重复存一遍。
 KG_CLAUSE_MAX_PER_POLICY = int(os.environ.get("KG_CLAUSE_MAX_PER_POLICY", "8"))
 # 引用解析：同一标题对应多份文件时（如新旧两版《学籍管理办法》），

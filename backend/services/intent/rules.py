@@ -120,7 +120,10 @@ class RuleEngine:
         语义校验放在 ``detect_multi_intent`` 里，避免路由时重复编码。
         """
         parts = self.split_clauses(query)
-        if parts:
+        if len(parts) > 1:
+            # 只有真的拆出多个子句时，"跨子句主题数"才有意义。拆出一句就统计会把
+            # "课程考核应遵循哪些原则"这种单词表里的"课程 + 哪些"算成两个主题，
+            # 于是简单问题被误判为复杂问题送进 Agent。
             topics = set()
             for part in parts:
                 topics.update(self.matched_topics(part))

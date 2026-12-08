@@ -49,6 +49,20 @@ class FinishArgs(BaseModel):
     ready: bool = Field(default=True, description="确认信息已充分，可以生成最终回答")
 
 
+class GraphQueryArgs(BaseModel):
+    entity: str = Field(
+        description="要查的实体：政策全称或简称、部门名（如“学生处”“教务处”）、业务主题（如“学籍”）"
+    )
+    relation: str = Field(
+        default="",
+        description=(
+            "关系类型，可填英文键或中文：published_by/发布、responsible_by/负责解释、"
+            "based_on/依据、supersedes/替代、belongs_to/属于主题、applies_to/适用对象、"
+            "has_clause/关键条款。留空表示返回该实体的全部关系"
+        ),
+    )
+
+
 def _compact(docs: List[Dict], limit: int = 8) -> str:
     """把文档片段压缩成工具观察结果，控制 token 消耗。"""
     output = []
@@ -111,6 +125,46 @@ def build_tools(role: str, state: Dict) -> List[StructuredTool]:
         sources = vector_store.list_sources(role=role, keyword=keyword)
         return json.dumps(sources[:80], ensure_ascii=False) if sources else "当前角色没有可见文档。"
 
+    async def query_knowledge_graph(entity: str, relation: str = "") -> str:
+        actions.append(f"query_knowledge_graph({entity}/{relation})")
+        from backend.services.kg.retriever import get_graph_retriever
+
+        try:
+            retriever = get_graph_retriever()
+        except Exception as exc:  # noqa: BLE001 - 图谱不可用时不影响其它工具
+            logger.warning("图谱工具不可用：%s", exc)
+            return "图谱服务当前不可用，请改用 search_policy 检索。"
+
+        result = retriever.query_entity(entity, relation, role=role)
+        if not result.hits and not result.facts:
+            return (
+                f"图谱中没有找到与“{entity}”相关的节点。"
+                "请确认实体名称，或改用 search_policy 做全文检索。"
+            )
+
+        # 命中的政策要进证据池：引用校验只认检索到的片段，图谱单独查到的东西
+        # 若不 remember，模型据此作答会被判成幻觉引用。
+        chunks = retriever.evidence_chunks(result.hits, entity, role=role)
+        remember(chunks)
+        logger.info(
+            "Agent tool query_knowledge_graph role=%s entity=%s rel=%s hits=%d facts=%d",
+            role, entity, relation or "*", len(result.hits), len(result.facts),
+        )
+        return json.dumps({
+            "anchor": result.anchor,
+            "facts": result.facts,
+            "policies": [
+                {"source": h.source, "title": h.title, "relation": h.relation}
+                for h in result.hits
+            ],
+            "evidence": json.loads(_compact(chunks, 4)),
+            "note": (
+                "请求的指定关系在图上没有边，已退回全部关系；"
+                "facts 中给出的是真实关系，请勿改写"
+                if result.relation_fallback else ""
+            ),
+        }, ensure_ascii=False)
+
     async def clarify(question: str) -> str:
         actions.append(f"clarify({question})")
         state["clarification"] = question
@@ -146,6 +200,15 @@ def build_tools(role: str, state: Dict) -> List[StructuredTool]:
             coroutine=list_available_policies, name="list_available_policies",
             description="列出当前身份可见的规章制度文件名，用于确认范围。",
             args_schema=ListSourcesArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=query_knowledge_graph, name="query_knowledge_graph",
+            description=(
+                "按结构化关系查知识图谱，适合关系型问题：某部门发布了/负责解释哪些文件、"
+                "某办法依据了哪些文件、某主题下有哪些规定、某办法替代了哪些旧文件。"
+                "这类问题靠文本相似度检索答不准，必须查图。"
+            ),
+            args_schema=GraphQueryArgs,
         ),
         StructuredTool.from_function(
             coroutine=clarify, name="clarify",

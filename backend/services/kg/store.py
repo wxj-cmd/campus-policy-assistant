@@ -195,6 +195,14 @@ class KnowledgeGraph:
             out.append(item)
         return out
 
+    def locate(self, entity: str) -> Optional[str]:
+        """把"政策全称 / 部门名 / 主题名 / 适用对象名"解析成节点 id。
+
+        对外公开的入口：调用方（如 Agent 工具）拿到的是用户或模型随口说的名字，
+        需要先落到图上。定位不到返回 None，由调用方决定是降级还是报错。
+        """
+        return self._locate(entity)
+
     def _locate(self, entity: str) -> Optional[str]:
         if entity in self.graph:
             return entity

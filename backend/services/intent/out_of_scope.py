@@ -50,17 +50,28 @@ class OutOfScopeDetector:
             OUT_OF_SCOPE_SEMANTIC_SCORE if threshold is None else float(threshold)
         )
 
-    def judge(self, query: str, top_semantic_score: Optional[float]) -> ScopeVerdict:
+    def judge(self, query: str, top_semantic_score: Optional[float],
+              structural_hit: bool = False) -> ScopeVerdict:
         """判定单条提问。
 
         Args:
             query: 清洗后的问题。
             top_semantic_score: 检索返回的最高语义相似度（0~1）。None 表示
                 该链路拿不到（如缓存命中），此时保守放行。
+            structural_hit: 图谱是否已通过实体链接定位到相关文件。关系型问题
+                （"学生处发布了哪些文件"）的文字与文档正文相似度天然很低，
+                单看语义分会被误判越界；图上命中文件则说明问题确实在校内政策
+                范围内，属于结构化证据，优先级高于相似度。
         """
         text = (query or "").strip()
         topics = tuple(self.rules.business_topic_matches(text))
         hints = tuple(self.rules.off_topic_matches(text))
+
+        if structural_hit:
+            return ScopeVerdict(
+                False, 0.9, "图谱已定位到相关文件，判定为库内问题",
+                top_semantic_score, topics, hints,
+            )
 
         if len(text) < MIN_JUDGE_LEN:
             return ScopeVerdict(False, 0.0, "问题过短，不做越界判定", None, topics, hints)

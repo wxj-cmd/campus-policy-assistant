@@ -1,6 +1,9 @@
 {
   "_note": "硬编码时期（规则外置前）的意图规则原始值，作为一致性回归基准。由 AST 解析当时 backend/services/query_processor.py 的类属性生成；生成后该文件可安全重构，本文件不再依赖它。",
   "_source": "backend/services/query_processor.py（重构前版本）",
+  "_amendments": [
+    "INTENT_CONNECTORS：新增连接符「？」「?」。依据 experiments/eval_intent.py 实测：两条问句以问号相连时（如「转专业每年几次？请假最长多久？」）此前不拆子句，被判成单意图，漏掉一半问题。此改动是有意行为变更，非基线漂移。"
+  ],
   "topic_keywords": [
     "大创",
     "竞赛",
@@ -114,6 +117,6 @@
     "NOISE_SUFFIX": "(谢谢|感谢|拜托了|谢谢啦|好的|嗯嗯|好的谢谢|谢谢你|麻烦了|多谢|感谢您|谢谢您|辛苦|辛苦了)$",
     "REPEATED_PUNCT": "([？?！!。，,\\.])\\1+",
     "REPEATED_WORD": "(.{2,3})\\1{1,}",
-    "INTENT_CONNECTORS": "(?:，|；|和|与|以及|还有|同时|并且|而且|另外|此外|顺便|还有就是|以及还有)"
+    "INTENT_CONNECTORS": "(?:，|；|和|与|以及|还有|同时|并且|而且|另外|此外|顺便|还有就是|以及还有|？|\\?)"
   }
 }

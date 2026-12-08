@@ -518,5 +518,108 @@
     "relation_precision_target": 0.75,
     "dangling_edge_max": 0,
     "external_reference_max_rate": 0.95
+  },
+  "retrieval": {
+    "description": "关系型问题的问法→图谱关系映射，以及融合权重。改这里不需要动代码。",
+    "relation_intents": [
+      {
+        "id": "department_publishes",
+        "relation": "published_by",
+        "direction": "in",
+        "weight": 1.0,
+        "patterns": [
+          "(哪个|哪些|什么|哪几个)(部门|单位|处室|机关).{0,8}(发布|印发|制定|出台|下发)",
+          "(发布|印发|制定|出台|下发)(了)?(哪些|什么|哪几)(文件|办法|规定|通知|制度)",
+          "(谁|哪个部门)(发布|印发|制定|出台)的?(这份|该|这个)?(文件|办法|规定|通知)"
+        ],
+        "fallback_relation": "responsible_by"
+      },
+      {
+        "id": "policy_publisher",
+        "relation": "published_by",
+        "direction": "out",
+        "weight": 0.95,
+        "patterns": [
+          "(发布|印发|制定|出台)(机关|单位|部门)(是|为)?(谁|哪个|什么)",
+          "由(谁|哪个部门|什么部门)(发布|印发|制定)",
+          "(哪个|什么|哪些)(部门|单位)(负责)?(发布|印发|制定|出台)",
+          "(发布|印发|制定|出台)(的)?(部门|单位|机关)(是|为)?(谁|哪个|什么)"
+        ]
+      },
+      {
+        "id": "responsible",
+        "relation": "responsible_by",
+        "direction": "out",
+        "weight": 1.0,
+        "patterns": [
+          "(由)?(谁|哪个部门|什么部门|哪个单位)负责解释",
+          "解释(权|单位|部门)",
+          "(负责|组织)实施(的)?(是|为)?(谁|哪个)",
+          "负责(解释|实施)"
+        ]
+      },
+      {
+        "id": "based_on",
+        "relation": "based_on",
+        "direction": "out",
+        "weight": 0.95,
+        "patterns": [
+          "依据(哪些|什么|哪几部|哪几个)(文件|办法|规定|上位法|法律法规)?",
+          "根据(哪些|什么|哪几部)(文件|办法|规定)",
+          "上位(法|文件|规定)(是|有)?(什么|哪些)",
+          "(参照|依据)了?哪些"
+        ]
+      },
+      {
+        "id": "supersedes",
+        "relation": "supersedes",
+        "direction": "out",
+        "weight": 0.9,
+        "patterns": [
+          "废止(了)?(哪些|什么|哪几)",
+          "替代(了)?(哪些|什么|哪几)",
+          "(旧版|原)(文件|办法|规定)(是否)?(废止|失效)"
+        ]
+      },
+      {
+        "id": "topic_aggregate",
+        "relation": "belongs_to",
+        "direction": "in",
+        "weight": 0.85,
+        "patterns": [
+          "(有哪些|有什么|哪几)(文件|办法|规定|制度|政策)",
+          "都(有|包括|涉及)哪些(文件|规定|办法)"
+        ]
+      },
+      {
+        "id": "audience",
+        "relation": "applies_to",
+        "direction": "out",
+        "weight": 0.7,
+        "patterns": [
+          "适用(于)?(哪些|谁|什么|哪类)(学生|人员|对象|群体)",
+          "针对(哪些|谁|哪类)"
+        ]
+      }
+    ],
+    "relation_weights": {
+      "published_by": 1.0,
+      "responsible_by": 0.95,
+      "based_on": 0.9,
+      "supersedes": 0.85,
+      "belongs_to": 0.7,
+      "applies_to": 0.6,
+      "has_clause": 0.45,
+      "published_on": 0.3
+    },
+    "max_hits": 6,
+    "max_chunks_per_source": 2,
+    "min_title_len_for_link": 6,
+    "fusion": {
+      "vector_weight": 2.0,
+      "graph_weight": 2.0,
+      "rrf_k": 60,
+      "note": "图谱权重与向量对齐：RRF 分数是 w/(rank+k)，权重不等时图谱第一名（w=1,k=60）只排在向量第 120 名之后，等于白做。关系型问题的图答案是抽取出来的确定事实，与向量相似度同权是合理的；两边同时命中的片段会自然获得双倍分（共识加成）。"
+    }
   }
 }

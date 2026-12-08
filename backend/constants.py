@@ -21,7 +21,7 @@ AttributeError，IDE 也能补全。
 已上线的值只能新增、不可改名。改名等同于数据迁移。
 """
 from enum import Enum, unique
-from typing import Dict
+from typing import Dict, FrozenSet
 
 
 class _StrEnum(str, Enum):
@@ -67,6 +67,15 @@ class RouteChannel(_StrEnum):
 
     FAST_RAG = "fast_rag"  # 检索 + 单轮生成
     AGENT = "agent"        # 工具调用多步循环
+    GRAPH_RAG = "graph_rag"  # 图谱关系检索 + 单轮生成（关系型问题）
+    CACHED = "cached"      # 命中回答缓存，未走检索
+
+
+# 单轮检索生成类通道：都没有多步工具循环。判断"该走 Agent 却走了单轮"时必须
+# 用这个集合而不是逐个比对 FAST_RAG——漏一个通道，误路由就永远查不出来。
+SINGLE_TURN_CHANNELS: FrozenSet[str] = frozenset(
+    {RouteChannel.FAST_RAG.value, RouteChannel.GRAPH_RAG.value}
+)
 
 
 # ==================== 链路追踪：异常标签 ====================
