@@ -59,3 +59,6 @@ htmlcov/
 
 # ===== 实验过程日志（结果 JSON / MD 保留用于展示） =====
 experiments/results/*.log
+experiments/results/benchmark/*.log
+# 本地启动服务的临时日志
+backend_start.log
