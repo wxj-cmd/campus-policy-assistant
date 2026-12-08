@@ -2,10 +2,15 @@
 
 所有密钥只能通过环境变量或项目根目录 .env 提供，源码中不保留任何默认值。
 """
+import json
+import logging
 import os
 from pathlib import Path
+from typing import Any, Dict
 
 from backend import envloader  # noqa: F401  导入即加载 .env
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).parent
 ROOT_DIR = BASE_DIR.parent
@@ -52,6 +57,36 @@ DASHSCOPE_BASE_URL = os.environ.get(
     "https://dashscope.aliyuncs.com/compatible-mode/v1",
 )
 DASHSCOPE_MODEL_NAME = os.environ.get("DASHSCOPE_MODEL_NAME", "qwen-plus")
+
+
+def _parse_extra_body(raw: str) -> Dict[str, Any]:
+    """解析透传给模型请求体的额外参数。
+
+    放在配置里而不是写死在 ``llm.py``，是因为不同模型的开关不一样：
+    qwen3.x 默认开思维链，单轮问答实测延迟 17.8s / 805 token，关掉后
+    4.1s / 166 token；换模型或换供应商时只改 .env，不动代码。
+
+    解析失败只告警不抛错：一个可选参数配错不该让整个服务起不来。
+    """
+    text = (raw or "").strip()
+    if not text:
+        return {}
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        logger.warning(f"DASHSCOPE_EXTRA_BODY 不是合法 JSON，已忽略：{exc}")
+        return {}
+    if not isinstance(value, dict):
+        logger.warning("DASHSCOPE_EXTRA_BODY 必须是 JSON 对象，已忽略")
+        return {}
+    return value
+
+
+# 默认关闭思维链：政策问答要的是"照着文档答"，思维链只会让它自己发挥，
+# 还白白多花 4 倍 token、4 倍延迟。
+DASHSCOPE_EXTRA_BODY: Dict[str, Any] = _parse_extra_body(
+    os.environ.get("DASHSCOPE_EXTRA_BODY", '{"enable_thinking": false}')
+)
 
 # ==================== 嵌入与检索 ====================
 OLLAMA_EMBEDDING_MODEL = os.environ.get("OLLAMA_EMBEDDING_MODEL", "bge-m3:latest")

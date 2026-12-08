@@ -22,6 +22,7 @@ from backend.config import (
     DASHSCOPE_API_KEY,
     DASHSCOPE_BASE_URL,
     DASHSCOPE_MODEL_NAME,
+    DASHSCOPE_EXTRA_BODY,
     SYSTEM_PROMPT
 )
 
@@ -247,8 +248,13 @@ class LLMService:
                 max_tokens=2048,
                 top_p=0.9,
                 streaming=True,
+                # 思维链开关等厂商私有参数由配置透传，代码里不写死
+                extra_body=DASHSCOPE_EXTRA_BODY or None,
             )
-            logger.info(f"LLM: DashScope/{DASHSCOPE_MODEL_NAME} @ {DASHSCOPE_BASE_URL}")
+            logger.info(
+                f"LLM: DashScope/{DASHSCOPE_MODEL_NAME} @ {DASHSCOPE_BASE_URL} "
+                f"extra_body={DASHSCOPE_EXTRA_BODY}"
+            )
         else:
             self.llm = ChatOpenAI(
                 model=VLLM_MODEL_NAME,
