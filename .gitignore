@@ -65,3 +65,5 @@ experiments/results/*.log
 experiments/results/benchmark/*.log
 # 本地启动服务的临时日志
 backend_start.log
+# 例外：启动日志作为启动规模证据留档
+!docs/logs/backend_start.log

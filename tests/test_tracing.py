@@ -96,6 +96,45 @@ def test_low_relevance_ignored_for_clarify():
     assert AnomalyTag.LOW_RELEVANCE.value not in trace.finish()["anomaly_tags"]
 
 
+def test_low_relevance_threshold_sits_in_measured_gap():
+    """阈值必须落在实测空档内，否则标签要么永不触发、要么误伤正常题。
+
+    30 道库内题的语义 top-1：最低 0.579（Q10「大创项目遵循什么原则？」），
+    次低 0.622。取 0.62 只标记最弱的那一档；旧值 0.45 低于最低分，是死标签。
+    数据来源：experiments/results/scope_calibration.json。
+    """
+    from backend.config import LOW_RELEVANCE_SEMANTIC_SCORE, OUT_OF_SCOPE_SEMANTIC_SCORE
+
+    assert 0.579 < LOW_RELEVANCE_SEMANTIC_SCORE <= 0.622
+    # 低相关阈值必须比越界阈值更宽松：越界是"拒答"，低相关只是"打标提醒"，
+    # 否则会出现"能答但被判越界"的倒挂。
+    assert LOW_RELEVANCE_SEMANTIC_SCORE > OUT_OF_SCOPE_SEMANTIC_SCORE
+
+
+def test_low_relevance_fires_on_weak_but_answering_query():
+    """带业务词的问题越界闸会放行（分数 0.60 < 0.59 不成立时仍作答），
+    但证据确实弱，应打低相关标签——这正是把阈值从 0.45 提上来的目的。"""
+    trace = _answer_trace()
+    trace.set_retrieval([{"metadata": {"source": "a.pdf"}}], {"semantic_top": 0.60})
+    assert AnomalyTag.LOW_RELEVANCE.value in trace.finish()["anomaly_tags"]
+
+
+def test_low_relevance_silent_on_median_query():
+    trace = _answer_trace()
+    trace.set_retrieval([{"metadata": {"source": "a.pdf"}}], {"semantic_top": 0.705})
+    assert AnomalyTag.LOW_RELEVANCE.value not in trace.finish()["anomaly_tags"]
+
+
+def test_low_relevance_silent_when_graph_located_the_file():
+    """关系型问题文字与正文天然不像，但图谱已定位到文件，标低相关是假警报。"""
+    trace = _answer_trace()
+    trace.set_retrieval(
+        [{"metadata": {"source": "a.pdf"}}],
+        {"semantic_top": 0.60, "graph_hits": [{"source": "a.pdf", "relation": "responsible_by"}]},
+    )
+    assert AnomalyTag.LOW_RELEVANCE.value not in trace.finish()["anomaly_tags"]
+
+
 def test_tool_failure_and_fallback_are_detected():
     trace = _answer_trace()
     trace.tool_errors = ["search_policy: TimeoutError"]

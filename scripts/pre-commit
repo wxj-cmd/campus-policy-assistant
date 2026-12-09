@@ -1,0 +1,66 @@
+#!/bin/sh
+# ============================================================
+# pre-commit：把 CI 里真正能拦住问题的那两步搬到本地
+#  1) compileall —— 语法/缩进错误（CI 第一步就是它）
+#  2) pytest     —— 单元与集成测试
+#
+# 为什么需要：仓库目前只在本地提交，GitHub Actions 不会跑，
+# 等于 CI 配置写了但从未执行。放在这里，提交前就拦住。
+#
+# 安装（复制到 .git/hooks，或软链接）：
+#   cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+#
+# 指定解释器（本机 python 可能是没有依赖的全局版本）：
+#   export PANZHIHUA_PY=/c/Users/33017/AppData/Local/Programs/Python/Python311/python.exe
+#
+# 临时跳过（不推荐，仅紧急时）：
+#   git commit --no-verify
+# ============================================================
+set -e
+
+# 只有改到后端/测试代码时才检查，纯文档提交不浪费时间
+if git diff --cached --name-only | grep -qE '^(backend/|tests/|experiments/).*\.py$|^requirements'; then
+  :
+else
+  exit 0
+fi
+
+# 选解释器：优先 PANZHIHUA_PY，其次 python3 / python
+PY="${PANZHIHUA_PY:-}"
+if [ -z "$PY" ]; then
+  for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1; then
+      PY="$(command -v "$cand")"
+      break
+    fi
+  done
+fi
+
+if [ -z "$PY" ]; then
+  echo "[pre-commit] 未找到 python，跳过检查" >&2
+  exit 0
+fi
+
+# 解释器没有 pytest 时给明确提示而不是静默放行
+if ! "$PY" -c "import pytest" >/dev/null 2>&1; then
+  echo "[pre-commit] 当前解释器缺少 pytest：$PY" >&2
+  echo "[pre-commit] 请设置 PANZHIHUA_PY 指向项目环境，例如：" >&2
+  echo "  export PANZHIHUA_PY=/c/Users/33017/AppData/Local/Programs/Python/Python311/python.exe" >&2
+  exit 1
+fi
+
+echo "[pre-commit] 语法检查：$PY -m compileall -q backend"
+"$PY" -m compileall -q backend >/dev/null
+
+LOG="$(mktemp 2>/dev/null || echo /tmp/precommit.log)"
+echo "[pre-commit] 运行测试：pytest -q tests"
+if "$PY" -m pytest -q tests >"$LOG" 2>&1; then
+  tail -3 "$LOG"
+  echo "[pre-commit] 通过"
+  rm -f "$LOG"
+else
+  echo "[pre-commit] 测试未通过，提交已中止（确需跳过用 git commit --no-verify）" >&2
+  tail -25 "$LOG" >&2
+  rm -f "$LOG"
+  exit 1
+fi

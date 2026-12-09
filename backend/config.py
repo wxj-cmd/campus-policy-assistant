@@ -140,9 +140,12 @@ TRACE_TITLE_MAX_LEN = int(os.environ.get("TRACE_TITLE_MAX_LEN", "30"))
 
 # 低相关判定阈值：作用于**语义相似度**（0~1，bge-m3 向量归一化后的内积），
 # 不是 RRF 融合分——后者量级只有 0.0x（权重/60），拿它做阈值会永远判为低相关。
-# 当前为经验值，待真实 trace 分布出来后校准（docs/THRESHOLDS.md）。
+# 数值来自 30 道库内题的实测分布：最低 0.579，次低 0.622，两者之间有空档，
+# 取空档上沿 0.62 —— 只标记"最弱的那一档"（1/30），不误伤其余题目。
+# 旧值 0.45 低于库内最低分，等于死标签（永远不会打上）。
+# 依据见 experiments/results/scope_calibration.json 与 docs/THRESHOLDS.md。
 LOW_RELEVANCE_SEMANTIC_SCORE = float(
-    os.environ.get("LOW_RELEVANCE_SEMANTIC_SCORE", "0.45")
+    os.environ.get("LOW_RELEVANCE_SEMANTIC_SCORE", "0.62")
 )
 
 # ==================== 越界判定（知识库外问题） ====================

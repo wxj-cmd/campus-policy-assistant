@@ -1,0 +1,25 @@
+INFO:     Started server process [39132]
+INFO:     Waiting for application startup.
+2026-12-08 15:41:59,117 INFO [-] __main__ | 系统启动完成，知识库共 2291 条
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:5001 (Press CTRL+C to quit)
+初始化 Ollama 嵌入模型: bge-m3:latest @ http://127.0.0.1:11434
+嵌入维度: 1024
+[OK] 数据库初始化完成
+向量库已加载: 2291 条文档, BM25词汇量: 14693
+INFO:     127.0.0.1:59468 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59472 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64010 - "POST /api/auth/login HTTP/1.1" 200 OK
+2026-12-08 15:42:09,190 INFO [5240df780545] httpx | HTTP Request: POST http://127.0.0.1:11434/api/embed "HTTP/1.1 200 OK"
+Building prefix dict from the default dictionary ...
+2026-12-08 15:42:09,194 DEBUG [5240df780545] jieba | Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\33017\AppData\Local\Temp\jieba.cache
+2026-12-08 15:42:09,195 DEBUG [5240df780545] jieba | Loading model from cache C:\Users\33017\AppData\Local\Temp\jieba.cache
+Loading model cost 0.653 seconds.
+2026-12-08 15:42:09,847 DEBUG [5240df780545] jieba | Loading model cost 0.653 seconds.
+Prefix dict has been built successfully.
+2026-12-08 15:42:09,847 DEBUG [5240df780545] jieba | Prefix dict has been built successfully.
+2026-12-08 15:42:09,914 INFO [5240df780545] backend.services.kg | [KG] 图谱已加载：1117
+INFO:     127.0.0.1:64012 - "POST /api/chat HTTP/1.1" 200 OK
+2026-12-08 15:42:10,545 INFO [5240df780545] httpx | HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+2026-12-08 15:42:10,547 ERROR [5240df780545] backend.services.llm | LLM stream error: Error code: 400 - {'error': {'message': 'Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment', 'type': 'Arrearage', 'param': None, 'code': 'Arrearage'}, 'id': 'chatcmpl-c66d3d13-7d97-9366-9de9-faf5f6751db4', 'request_id': 'c66d3d13-7d97-9366-9de9-faf5f6751db4'}
