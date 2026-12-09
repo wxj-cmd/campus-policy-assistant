@@ -628,8 +628,17 @@ class GraphRetriever:
         vector_results: List[Tuple[Dict[str, Any], float]],
         k: int,
         role: str = "student",
+        *,
+        vector_weight: Optional[float] = None,
+        graph_weight: Optional[float] = None,
+        rrf_k: Optional[float] = None,
     ) -> Tuple[List[Tuple[Dict[str, Any], float]], Dict[str, Any]]:
         """把图谱命中与向量结果做加权 RRF 融合。
+
+        Args:
+            vector_weight / graph_weight / rrf_k: 仅用于权重网格实验的覆盖参数。
+                传 ``None`` 表示沿用 ``kg_seed.json`` 的 ``retrieval.fusion`` 配置——
+                线上链路一律不传，避免实验参数渗进业务代码。
 
         Returns:
             (融合后的结果, 观测信息)。观测信息里 ``graph_hits`` 会写进 trace，
@@ -653,9 +662,11 @@ class GraphRetriever:
             return vector_results, meta
 
         weights = self.seed.fusion_weights or {}
-        vector_w = float(weights.get("vector_weight", 2.0))
-        graph_w = float(weights.get("graph_weight", 1.0))
-        rrf_k = float(weights.get("rrf_k", 60.0)) or 60.0
+        vector_w = float(weights.get("vector_weight", 2.0)) if vector_weight is None else float(vector_weight)
+        graph_w = float(weights.get("graph_weight", 1.0)) if graph_weight is None else float(graph_weight)
+        rrf_k = float(weights.get("rrf_k", 60.0)) if rrf_k is None else float(rrf_k)
+        if not rrf_k:
+            rrf_k = 60.0
 
         scores: Dict[int, float] = {}
         doc_map: Dict[int, Dict[str, Any]] = {}

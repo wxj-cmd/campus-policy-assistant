@@ -211,6 +211,44 @@ def test_fuse_respects_per_source_cap(retriever):
     assert sum(1 for d, _ in fused if d["metadata"]["source"] == XJ) <= MAX_PER_SOURCE
 
 
+def test_fuse_overrides_are_opt_in(retriever):
+    """权重覆盖参数只给实验用，不传时必须与 seed 配置逐位一致。
+
+    线上链路一律不传这三个参数；一旦哪天默认值漂移，这里会先炸。
+    """
+    vector_results = [(_doc(KS, "课程考核应遵循公平公正原则。"), 0.9)]
+    question = "通识选修课程管理办法依据哪份文件制定？"
+    default, _ = retriever.fuse(question, list(vector_results), k=3)
+    explicit, _ = retriever.fuse(
+        question, list(vector_results), k=3,
+        vector_weight=2.0, graph_weight=2.0, rrf_k=60,
+    )
+    assert [d["metadata"]["source"] for d, _ in default] == [
+        d["metadata"]["source"] for d, _ in explicit
+    ]
+    assert [round(s, 6) for _, s in default] == [round(s, 6) for _, s in explicit]
+
+
+def test_fuse_weight_below_threshold_cannot_displace_vector(retriever):
+    """图谱权重低于门限 w_v(1+k)/(K+k)≈1.877 时，图谱命中挤不进 top-K。
+
+    这是"等权不是可调超参、而是门限"的回归保护：若不设这条，
+    有人把 graph_weight 调成 1.0 会得到"融合已开启但毫无效果"的静默失败。
+    """
+    question = "通识选修课程管理办法依据哪份文件制定？"
+    # 造 5 条来自不同文件的向量结果，占满 k=5
+    fillers = [_doc(f"占位{i}.pdf", f"片段{i}", chunk_id=i) for i in range(5)]
+    vector_results = [(d, 0.9 - 0.01 * i) for i, d in enumerate(fillers)]
+
+    below, _ = retriever.fuse(question, list(vector_results), k=5, graph_weight=1.0)
+    above, _ = retriever.fuse(question, list(vector_results), k=5, graph_weight=3.0)
+
+    below_sources = [d["metadata"]["source"] for d, _ in below]
+    above_sources = [d["metadata"]["source"] for d, _ in above]
+    assert TS not in below_sources, "低于门限时图谱文件不该出现"
+    assert TS in above_sources, "高于门限时图谱文件应挤进 top-K"
+
+
 # ==================== 越界与追踪联动 ====================
 def test_structural_hit_bypasses_scope_judgement():
     """关系型问题语义分天然低，图上有命中就不该判越界。"""

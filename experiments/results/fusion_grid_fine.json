@@ -1,0 +1,192 @@
+{
+  "gold_version": "1.1",
+  "k": 5,
+  "n": 30,
+  "baseline_vector_only": {
+    "overall": {
+      "n": 30,
+      "doc_recall": 0.9667,
+      "evidence_recall": 0.9,
+      "mrr": 0.9111
+    },
+    "by_type": {
+      "multi": {
+        "n": 2,
+        "doc_recall": 1.0,
+        "evidence_recall": 1.0,
+        "mrr": 1.0
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 0.875,
+        "evidence_recall": 0.75,
+        "mrr": 0.875
+      },
+      "single": {
+        "n": 20,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.95,
+        "mrr": 0.9167
+      }
+    }
+  },
+  "graph_weights": [
+    1.6,
+    1.7,
+    1.8,
+    1.9,
+    2.0
+  ],
+  "rrf_ks": [
+    60
+  ],
+  "configs": [
+    {
+      "vector_weight": 2.0,
+      "graph_weight": 1.6,
+      "rrf_k": 60,
+      "overall": {
+        "n": 30,
+        "doc_recall": 0.9667,
+        "evidence_recall": 0.9,
+        "mrr": 0.9111
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 0.875,
+        "evidence_recall": 0.75,
+        "mrr": 0.875
+      },
+      "is_default": false,
+      "delta_overall_doc": 0.0,
+      "delta_relation_doc": 0.0,
+      "delta_relation_evidence": 0.0
+    },
+    {
+      "vector_weight": 2.0,
+      "graph_weight": 1.7,
+      "rrf_k": 60,
+      "overall": {
+        "n": 30,
+        "doc_recall": 0.9667,
+        "evidence_recall": 0.9,
+        "mrr": 0.9111
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 0.875,
+        "evidence_recall": 0.75,
+        "mrr": 0.875
+      },
+      "is_default": false,
+      "delta_overall_doc": 0.0,
+      "delta_relation_doc": 0.0,
+      "delta_relation_evidence": 0.0
+    },
+    {
+      "vector_weight": 2.0,
+      "graph_weight": 1.8,
+      "rrf_k": 60,
+      "overall": {
+        "n": 30,
+        "doc_recall": 0.9667,
+        "evidence_recall": 0.9,
+        "mrr": 0.9111
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 0.875,
+        "evidence_recall": 0.75,
+        "mrr": 0.875
+      },
+      "is_default": false,
+      "delta_overall_doc": 0.0,
+      "delta_relation_doc": 0.0,
+      "delta_relation_evidence": 0.0
+    },
+    {
+      "vector_weight": 2.0,
+      "graph_weight": 1.9,
+      "rrf_k": 60,
+      "overall": {
+        "n": 30,
+        "doc_recall": 0.9833,
+        "evidence_recall": 0.9,
+        "mrr": 0.9178
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 0.9375,
+        "evidence_recall": 0.75,
+        "mrr": 0.9
+      },
+      "is_default": false,
+      "delta_overall_doc": 0.0166,
+      "delta_relation_doc": 0.0625,
+      "delta_relation_evidence": 0.0
+    },
+    {
+      "vector_weight": 2.0,
+      "graph_weight": 2.0,
+      "rrf_k": 60,
+      "overall": {
+        "n": 30,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.9333,
+        "mrr": 0.9444
+      },
+      "relation": {
+        "n": 8,
+        "doc_recall": 1.0,
+        "evidence_recall": 0.875,
+        "mrr": 1.0
+      },
+      "is_default": true,
+      "delta_overall_doc": 0.0333,
+      "delta_relation_doc": 0.125,
+      "delta_relation_evidence": 0.125
+    }
+  ],
+  "best": {
+    "vector_weight": 2.0,
+    "graph_weight": 2.0,
+    "rrf_k": 60,
+    "overall": {
+      "n": 30,
+      "doc_recall": 1.0,
+      "evidence_recall": 0.9333,
+      "mrr": 0.9444
+    },
+    "relation": {
+      "n": 8,
+      "doc_recall": 1.0,
+      "evidence_recall": 0.875,
+      "mrr": 1.0
+    },
+    "is_default": true,
+    "delta_overall_doc": 0.0333,
+    "delta_relation_doc": 0.125,
+    "delta_relation_evidence": 0.125
+  },
+  "default_config": {
+    "vector_weight": 2.0,
+    "graph_weight": 2.0,
+    "rrf_k": 60,
+    "overall": {
+      "n": 30,
+      "doc_recall": 1.0,
+      "evidence_recall": 0.9333,
+      "mrr": 0.9444
+    },
+    "relation": {
+      "n": 8,
+      "doc_recall": 1.0,
+      "evidence_recall": 0.875,
+      "mrr": 1.0
+    },
+    "is_default": true,
+    "delta_overall_doc": 0.0333,
+    "delta_relation_doc": 0.125,
+    "delta_relation_evidence": 0.125
+  }
+}
