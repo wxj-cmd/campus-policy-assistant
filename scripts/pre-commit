@@ -11,7 +11,7 @@
 #   cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 #
 # 指定解释器（本机 python 可能是没有依赖的全局版本）：
-#   export PANZHIHUA_PY=/c/Users/33017/AppData/Local/Programs/Python/Python311/python.exe
+#   export PANZHIHUA_PY=<你的 python 解释器绝对路径>
 #
 # 临时跳过（不推荐，仅紧急时）：
 #   git commit --no-verify
@@ -45,7 +45,7 @@ fi
 if ! "$PY" -c "import pytest" >/dev/null 2>&1; then
   echo "[pre-commit] 当前解释器缺少 pytest：$PY" >&2
   echo "[pre-commit] 请设置 PANZHIHUA_PY 指向项目环境，例如：" >&2
-  echo "  export PANZHIHUA_PY=/c/Users/33017/AppData/Local/Programs/Python/Python311/python.exe" >&2
+  echo "  export PANZHIHUA_PY=<你的 python 解释器绝对路径>" >&2
   exit 1
 fi
 

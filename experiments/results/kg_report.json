@@ -3,8 +3,8 @@
     "version": 1,
     "degraded": false,
     "errors": [],
-    "source": "E:\\panzhihua-qa\\backend\\data\\kg_seed.json",
-    "sha256_12": "8148a6ed8399",
+    "source": "backend\\data\\kg_seed.json",
+    "sha256_12": "8d7eb50a9d87",
     "departments": 22,
     "topics": 9,
     "audiences": 10

@@ -13,8 +13,8 @@ INFO:     127.0.0.1:64010 - "POST /api/auth/login HTTP/1.1" 200 OK
 2026-12-08 15:42:09,190 INFO [5240df780545] httpx | HTTP Request: POST http://127.0.0.1:11434/api/embed "HTTP/1.1 200 OK"
 Building prefix dict from the default dictionary ...
 2026-12-08 15:42:09,194 DEBUG [5240df780545] jieba | Building prefix dict from the default dictionary ...
-Loading model from cache C:\Users\33017\AppData\Local\Temp\jieba.cache
-2026-12-08 15:42:09,195 DEBUG [5240df780545] jieba | Loading model from cache C:\Users\33017\AppData\Local\Temp\jieba.cache
+Loading model from cache C:\Users\<user>\AppData\Local\Temp\jieba.cache
+2026-12-08 15:42:09,195 DEBUG [5240df780545] jieba | Loading model from cache C:\Users\<user>\AppData\Local\Temp\jieba.cache
 Loading model cost 0.653 seconds.
 2026-12-08 15:42:09,847 DEBUG [5240df780545] jieba | Loading model cost 0.653 seconds.
 Prefix dict has been built successfully.

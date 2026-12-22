@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Pattern, Tuple
 
-from backend.config import KG_SEED_PATH
+from backend.config import KG_SEED_PATH, ROOT_DIR
 from backend.constants import EntityType, RelationType
 
 logger = logging.getLogger(__name__)
@@ -383,11 +383,18 @@ class KGSeed:
         return hits
 
     def describe(self) -> Dict[str, Any]:
+        # 报告里只暴露仓库内相对路径，避免把本机绝对路径写进公开产物
+        source = self.source_path
+        if source:
+            try:
+                source = str(Path(source).resolve().relative_to(ROOT_DIR.resolve()))
+            except (ValueError, OSError):
+                source = Path(source).name
         return {
             "version": self.version,
             "degraded": self.degraded,
             "errors": self.errors,
-            "source": self.source_path,
+            "source": source,
             "sha256_12": self.source_sha256,
             "departments": len(self.dept_names),
             "topics": len(self.topics),

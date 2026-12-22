@@ -4,6 +4,20 @@
 
 > 版本：**v4.0.0** ｜ 许可证：MIT ｜ 状态：校内生产就绪版
 
+## 界面预览
+
+<p align="center">
+  <img src="docs/screenshots/02-home.jpg" width="49%" alt="欢迎页与快捷提问" />
+  <img src="docs/screenshots/03-answer.jpg" width="49%" alt="回答、参考依据与查询过程" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/04-evidence.jpg" width="49%" alt="本次回答依据侧栏" />
+  <img src="docs/screenshots/05-policies.jpg" width="49%" alt="政策文件浏览" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/01-login.jpg" width="72%" alt="登录页" />
+</p>
+
 ## 核心能力
 
 - **真实 Agent**：通过 OpenAI 兼容 function calling 调用工具，而不是解析 `Action: search(...)` 文本。工具包括知识库检索、按文件名深读、政策对比、文件清单、追问、转人工、结束决策。
@@ -57,36 +71,56 @@ backend/
     parser.py               PDF/DOC/DOCX 解析与切块
     query_processor.py      输入预处理与快速通道规则
     sensitive_word.py       敏感词热加载与脱敏
+    kg/                     政策知识图谱：schema / 抽取 / 存储 / 检索融合
   eval.py / real_eval.py / ab_retrieval.py   检索评测脚本
 frontend/
   src/                      Vue 3 源码
-  dist/                     构建产物（后端托管）
+  dist/                     构建产物（后端托管，不入库）
 tests/                      pytest 测试
+experiments/                评测脚本与结果（实验指标来源）
+examples/policies/          两份虚构示例文档（用于最小可运行验证）
+docs/                       架构、部署、阈值、追踪等设计文档与界面截图
 zsk/                        原始制度文档（不入库，需自行放置）
 ```
 
 ## 快速开始
 
+**环境要求**：Python 3.11+、Node.js 20+、[Ollama](https://ollama.com/)（文本向量固定由本地 `bge-m3` 计算，1024 维，与使用哪家对话模型无关）。
+
+### 方式 A：本地模型跑通（零 API Key，推荐先走这条路）
+
 ```bash
-# 1. 配置
+# 1. 拉取本地模型（嵌入模型必装；对话模型二选一，这里用 qwen3:8b）
+ollama pull bge-m3
+ollama pull qwen3:8b
+
+# 2. 配置
 cp .env.example .env
-# 编辑 .env：填入 DASHSCOPE_API_KEY 与 JWT_SECRET
+# 编辑 .env：将 LLM_PROVIDER 改为 ollama，并把 JWT_SECRET 换成任意长随机串
 
-# 2. 后端依赖
+# 3. 安装后端依赖并构建前端
 python -m pip install -r requirements-dev.txt
-
-# 3. 前端构建
 cd frontend && npm install && npm run build && cd ..
 
-# 4. 初始化管理员与知识库
-python backend/init_admin.py --username admin --password 你的强密码
-# 将制度文档放入 zsk/student/ 与 zsk/teacher/ 后执行：
-python backend/init_knowledge.py
+# 4. 放入示例文档并初始化（examples/policies 下为虚构示例，可替换为真实制度文件）
+mkdir -p zsk/student
+cp examples/policies/*.md zsk/student/
+python backend/init_admin.py --username admin --password '你的强密码'
 
-# 5. 启动
+# 5. 重建索引（全量；替换文档后需重跑）与知识图谱（可选）
+python backend/init_knowledge.py
+python -m backend.services.kg.build        # 仅图谱融合生效时需要
+
+# 6. 启动
 python backend/app.py
-# 访问 http://localhost:5001
+# 访问 http://localhost:5001 ，用上一步创建的账号登录
 ```
+
+### 方式 B：使用云端模型
+
+把 `.env` 中的 `LLM_PROVIDER` 保持为 `dashscope`，填入 `DASHSCOPE_API_KEY`（其余步骤相同）。默认模型 `qwen3.7-plus`；`DASHSCOPE_EXTRA_BODY={"enable_thinking": false}` 用于关闭 qwen3.x 默认开启的思维链（实测延迟 17.8 s → 4.1 s）。
+
+> 说明：`zsk/` 与 `backend/knowledge/` 下的索引不入库。仓库里能直接下到的是代码与两份虚构示例文档；要让问答覆盖真实制度，请把 PDF/DOC/DOCX/TXT/MD 放进 `zsk/student/`（公开）或 `zsk/teacher/`（教师专属），再执行 `python backend/init_knowledge.py`。
 
 生产环境建议使用反向代理 + HTTPS，并显式设置 `ALLOWED_ORIGINS`、`TRUST_PROXY_HEADERS=true`。
 

@@ -316,3 +316,13 @@ def test_group_chunks_ignores_missing_source():
         ]
     )
     assert list(grouped) == ["x.pdf"]
+
+
+def test_describe_source_is_repo_relative(seed):
+    """质量报告会随仓库入库，seed 路径必须是相对路径，不能写入本机绝对路径。"""
+    from pathlib import Path
+
+    source = seed.describe()["source"]
+    assert source, "describe 应给出 seed 路径"
+    assert not Path(source).is_absolute(), source
+    assert Path(source).parts[0] == "backend", source
